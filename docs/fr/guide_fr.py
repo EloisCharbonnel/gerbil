@@ -325,6 +325,9 @@ USER = [
             "**Le tableau** : double-clic pour modifier une case ({{Entrée}} valide, {{Échap}} annule) ; la "
             "**poignée** au coin d'une case recopie vers le bas (avec {{Ctrl}} : une série 187, 188, 189…) ; "
             "{{Ctrl+D}} recopie la première ligne choisie ; {{Ctrl+A}} choisit tout.",
+            "**Plus de lignes à l'écran** : tirer vers le haut la barre au-dessus du tableau, ou *▴ Agrandir le "
+            "tableau* ({{F11}}) : le tableau prend toute la hauteur ; *▾ Remettre les champs* fait revenir les "
+            "champs et les valeurs communes.",
             "*Appliquer à la sélection…*, *Numéroter la sélection…* ; dans *Mots-clés…*, un champ cherche un mot-clé.",
             "*Importer CSV / Excel…* : un inventaire dont la première ligne porte les noms de colonnes ; la colonne "
             "des noms de photographies est trouvée toute seule.",
@@ -348,7 +351,9 @@ USER = [
           "valeur de la photographie et `{name}` par le nom de sortie ; un texte sans accolades est le même pour "
           "toutes (copyright, auteur). Ils sont écrits dans les PSD, TIFF, DNG et JPG produits, dans la copie de "
           "l'original (sans recompresser l'image) et, si coché, dans un fichier `NOM.xmp` à côté de chaque "
-          "original. Un `.xmp` écrit par un autre logiciel n'est jamais remplacé."),
+          "original. Un `.xmp` écrit par un autre logiciel n'est jamais remplacé. Ce que la photographie porte déjà "
+          "(saisi dans Bridge ou Lightroom : auteur, droits, lieu…) complète les champs que le renommage ne donne pas, et "
+          "un champ nommé *creator* ou *copyright* va de lui-même dans Creator ou Copyright."),
 
     ("h2", "03 Détourer et mettre à l'échelle", "etape-03"),
     ("p", "Le cœur de Gerbil : l'échelle de chaque photographie, le détourage de l'objet, les fichiers au 1:1. "
@@ -862,6 +867,7 @@ USER = [
                ["Renommage en lot", "glisser la poignée d'une case", "recopie vers le bas ; avec {{Ctrl}} : série"],
                ["Renommage en lot", "{{Ctrl+D}}", "recopie la première ligne choisie vers les autres"],
                ["Renommage en lot", "{{Ctrl+A}}", "choisit toutes les lignes"],
+               ["Renommage en lot", "{{F11}}, ou tirer la barre au-dessus du tableau", "le tableau sur toute la hauteur"],
                ["Renommage en lot", "{{Ctrl}} / {{Maj}} + clic", "choisir plusieurs lignes"],
                ["Vérification", "molette", "zoom"],
                ["Vérification", "bouton droit ou du milieu, {{Espace}} + glisser, flèches", "déplacer la vue"],

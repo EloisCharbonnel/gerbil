@@ -464,3 +464,50 @@ def test_inventory_and_powershell(tmp_path):
     assert (r["number"], r["material"], r["variant"]) == ("187", "ceramic", "outlined")
     line = gt.powershell_line([str(tmp_path)], out, template="{site}_{number}")
     assert line.startswith("Get-ChildItem") and "$Matches['number']" in line and "Export-Csv" in line
+
+
+def test_iptc_of_the_project_and_of_the_source(tmp_path):
+    """Fields named creator / copyright go to dc:creator / dc:rights without a mapping of their own; the site no
+    longer goes to CountryCode; what the photo already holds (its XMP sidecar) fills the fields the project does
+    not give."""
+    pr = {"fields": [{"key": k} for k in ("site", "sector", "number", "creator", "copyright")],
+          "template": "{site}-{sector}_{number}", "common": {"site": "QSR23", "sector": "A4",
+                                                          "creator": "Mathieu S.; Perrogon R.",
+                                                          "copyright": "French-Kuwaiti Archaeological Mission in Failaka"},
+          "photos": {}}
+    vals = g.photo_values(pr, "a.jpg")
+    iptc = g.iptc_values(pr, vals, "QSR23-A4_0060")
+    assert iptc["creator"] == ["Mathieu S.", "Perrogon R."]
+    assert iptc["copyright"] == "French-Kuwaiti Archaeological Mission in Failaka"
+    assert "country_code" not in iptc
+    photo = tmp_path / "IMG_0001.jpg"
+    save(str(photo), np.full((40, 40, 3), 200, np.uint8))
+    (tmp_path / "IMG_0001.xmp").write_text(
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" '
+        'xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" photoshop:State="B31">'
+        '<dc:creator><rdf:Seq><rdf:li>Mathieu S.</rdf:li></rdf:Seq></dc:creator>'
+        '<dc:rights><rdf:Alt><rdf:li xml:lang="x-default">French-Kuwaiti Archaeological Mission in Failaka</rdf:li>'
+        '</rdf:Alt></dc:rights></rdf:Description></rdf:RDF></x:xmpmeta>', encoding="utf-8")
+    src = g.source_iptc(str(photo))
+    assert src == {"creator": ["Mathieu S."], "copyright": "French-Kuwaiti Archaeological Mission in Failaka",
+                   "state": "B31"}
+    plan = g.plan_names([(str(photo), str(tmp_path / "out"))])
+    assert plan[str(photo)]["iptc"]["creator"] == ["Mathieu S."]
+
+
+def test_view_number_from_the_source_name(tmp_path):
+    """Photos given the same output name: "NAME (2)" gets _2 (its own number), not a number in the order of the
+    files; names without "(n)" keep the former order (the first one unchanged, then _2, _3)."""
+    for n in ("QSR23_A4_0060 (2).jpg", "QSR23_A4_0060 (1).jpg", "X_a.jpg", "X_b.jpg"):
+        save(str(tmp_path / n), np.full((20, 20, 3), 200, np.uint8))
+    pr = {"fields": [{"key": "number"}], "template": "{number}", "common": {},
+          "photos": {"QSR23_A4_0060 (1).jpg": {"number": "0060"}, "QSR23_A4_0060 (2).jpg": {"number": "0060"},
+                     "X_a.jpg": {"number": "9"}, "X_b.jpg": {"number": "9"}}}
+    (tmp_path / g.PROJECT_FILE).write_text(json.dumps(pr), encoding="utf-8")
+    out = str(tmp_path / "out")
+    files = sorted(str(p) for p in tmp_path.glob("*.jpg"))
+    plan = g.plan_names([(f, out) for f in files])
+    names = {os.path.basename(f): plan[f]["base"] for f in files}
+    assert names["QSR23_A4_0060 (1).jpg"] == "0060_1" and names["QSR23_A4_0060 (2).jpg"] == "0060_2"
+    assert names["X_a.jpg"] == "9" and names["X_b.jpg"] == "9_2"

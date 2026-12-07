@@ -101,7 +101,7 @@ gerbil_gui.pyw  (windows)  --runs-->  gerbil.py / gerbil_cli.exe  (engine, one p
 
 ### gerbil.py
 
-The engine and the command line: everything that processes a photo. (4434 lines.)
+The engine and the command line: everything that processes a photo. (4596 lines.)
 
 Gerbil - archaeological photo toolkit (formerly SherdCut): outlining of finds photographed with a scale, at their real size (1:1). © 2026 Eloïs CHARBONNEL Licence: GNU General Public License v3 or later (SPDX: GPL-3.0-or-later), see LICENSE. This program comes with ABSOLUTELY NO WARRANTY; it is free software, and you are welcome to redistribute it under the conditions of the licence.
 
@@ -486,164 +486,175 @@ Usage:
 - **`_xml(s)`** — function, line 3115  
   Escapes &, < and > for XML.
 
-- **`iptc_values(pr, values, name)`** — function, line 3145  
+- **`iptc_values(pr, values, name)`** — function, line 3149  
   IPTC fields of a photo: the mapping of the project (else DEFAULT_IPTC) filled with its values.
 
-- **`_iptc_prop(prop, kind, value)`** — function, line 3173  
+- **`source_iptc(path)`** — function, line 3196  
+  The IPTC fields already in a photo (from Bridge, Lightroom, the camera): its XMP sidecar (NAME.xmp or NAME.EXT.xmp) when there is one, else the XMP packet inside the file. {key of IPTC_TARGETS: value} (lists for keywords and creator); {} when there is none or it cannot be read.
+
+- **`_iptc_prop(prop, kind, value)`** — function, line 3246  
   One XMP property as RDF: plain text, one-language alternative (Alt) or list (Bag/Seq).
 
-- **`make_xmp(description, fields, meta, title, iptc, packet)`** — function, line 3183  
+- **`make_xmp(description, fields, meta, title, iptc, packet)`** — function, line 3256  
   XMP packet: description of the scale + shooting information of the original photo + information of
   
   the project (title = output name; each field as gerbil:Name, and all of them as keywords) + the IPTC fields of the project (iptc_values), which take precedence. packet=False: no xpacket wrapper (sidecar .xmp file).
 
-- **`embed_xmp_jpeg(path, xmp)`** — function, line 3236  
+- **`embed_xmp_jpeg(path, xmp)`** — function, line 3309  
   Puts the XMP packet into a JPEG file without touching the image: the APP1 XMP segment is replaced or added after the EXIF / JFIF segments. False when the file is not a plain JPEG.
 
-- **`write_sidecar(photo_path, xmp, folder)`** — function, line 3263  
+- **`write_sidecar(photo_path, xmp, folder)`** — function, line 3336  
   NAME.xmp beside a photo (Bridge, Lightroom, darktable read it, above all for RAW files). A sidecar written by another program (Lightroom: develop settings) is never replaced. Returns the path or None.
 
-- **`write_psd(path, W, H, layers, comp_rgb, comp_a, dpi, icc, exif, xmp)`** — function, line 3279  
+- **`write_psd(path, W, H, layers, comp_rgb, comp_a, dpi, icc, exif, xmp)`** — function, line 3352  
   Writes the layered Photoshop file byte by byte: header, resolution in cm, ICC profile, EXIF and XMP, layers with their masks (PackBits), flattened image. See PSEUDOCODE §13.
 
 
 #### TIFF writing
 
-- **`write_tiff(path, rgb, a, dpi, icc, xmp, fields, description, background, compression)`** — function, line 3364  
+- **`write_tiff(path, rgb, a, dpi, icc, xmp, fields, description, background, compression)`** — function, line 3437  
   Writes a TIFF (transparent or on white, LZW / ZIP / none) at the 1:1 resolution, with the ICC profile, the XMP and the main text tags.
 
 
 #### Control preview
 
-- **`font(size)`** — function, line 3394  
+- **`font(size)`** — function, line 3467  
   A TrueType font for the texts of the control preview (Arial, Segoe UI, DejaVu...).
 
-- **`control_image(path, photo, cer, scale, text_lines)`** — function, line 3404  
+- **`control_image(path, photo, cer, scale, text_lines)`** — function, line 3477  
   The control preview (to_control): reduced photo, outline of the cut-out in green, scale in magenta with its marks, what was discarded in red, removed by the AI in cyan, and the main information written on top.
 
 
 #### Processing of one photo
 
-- **`cased(path, case)`** — function, line 3492  
+- **`cased(path, case)`** — function, line 3565  
   The path with its extension in lowercase ("lower") or in capitals ("upper"); any other value leaves it as it is. Setting "ext_case" of the project (batch renaming).
 
-- **`true_case(path)`** — function, line 3501  
+- **`true_case(path)`** — function, line 3574  
   Windows keeps the former spelling of a file rewritten under a name that differs only by its case (NAME.TIF written over NAME.tif stays NAME.tif): the file is renamed to the spelling asked for.
 
-- **`output_paths(folder, base, doubtful, case)`** — function, line 3512  
+- **`output_paths(folder, base, doubtful, case)`** — function, line 3585  
   Paths of the files of a photo (PSD, TIFF, preview), with _to_be_verified when doubtful; case: extensions in lowercase (the usual ones) or in capitals (see cased).
 
-- **`remove_stale(folder, base, written, case)`** — function, line 3524  
+- **`remove_stale(folder, base, written, case)`** — function, line 3597  
   After a new run, deletes the obsolete variant (with / without "_to_be_verified") of the files that have just been rewritten.
 
-- **`copy_original(path, folder, case)`** — function, line 3535  
+- **`copy_original(path, folder, case)`** — function, line 3608  
   Copy of the original photo in the result folder (its extension in the case asked for, see cased); returns its path (None: same file).
 
 
 #### Project: fields, naming template, naming rule, values of the photos (gerbil_project.json)
 
-- **`load_project(folder)`** — function, line 3565  
+- **`load_project(folder)`** — function, line 3638  
   Project of a folder of photos, or None. Keys: fields (key, label, required, choices), template (e.g. "{site}_{us}_{number}"; empty: the names of the photos are kept), rule (regular expression the output names must match; empty: none), common (values of all the photos), photos (name -> values). The interface can also give the batch renamings it holds without writing them next to the photos: GERBIL_PROJECTS = a JSON file {folder: project}, read first.
 
-- **`photo_values(project, name)`** — function, line 3602  
+- **`photo_values(project, name)`** — function, line 3675  
   Values of a photo: those common to the project, completed / replaced by its own.
 
-- **`first_item(value)`** — function, line 3610  
+- **`first_item(value)`** — function, line 3683  
   Of several values separated by ';' (B27 ; B20 ; R3), the one with the smallest number among those of the same kind as the first one, the letters before the number (B20); the first one when none has a number.
 
-- **`template_text(template, vals)`** — function, line 3623  
+- **`template_text(template, vals)`** — function, line 3696  
   A template filled with values: {field} = its value, {field|first} = the value with the smallest
   
   number among several (first_item).
 
-- **`project_name(project, name)`** — function, line 3632  
+- **`project_name(project, name)`** — function, line 3705  
   Output name (without extension) built from the template, or None (template empty or giving nothing). Forbidden characters and spaces become "_" (accents are taken off when the project asks for names without accents, "ascii_names"); the separators left by empty fields are merged ("{site}_{us}_{number}" without US: "QSR25_12"); {field|first}: of several values, the one with the smallest number.
 
-- **`ascii_name(text)`** — function, line 3649  
+- **`ascii_name(text)`** — function, line 3722  
   A name without accents or other letters outside plain ASCII: é -> e, œ -> oe, ß -> ss; what has no plain form becomes "_" (archives often refuse anything else in file names).
 
-- **`rule_regex(rule)`** — function, line 3659  
+- **`rule_regex(rule)`** — function, line 3732  
   The naming rule as PowerShell's -match reads it: .NET regular expression, case-insensitive, found anywhere in the name unless anchored with ^ and $. .NET named groups (?<name>...) are accepted, and (?-i) at the start makes the rule case-sensitive (as in PowerShell).
 
-- **`value_problems(field, value)`** — function, line 3669  
+- **`value_problems(field, value)`** — function, line 3742  
   What is wrong with the value of a field, as its "check" says: {"item": regex} for each of several values separated by ';' (B20 ; B27), {"value": regex} for the whole text, "help" = how to write it. Returns a list of messages (empty: right).
 
-- **`project_checks(project, name, out_name)`** — function, line 3690  
+- **`project_checks(project, name, out_name)`** — function, line 3763  
   Reasons for doubt about the information of a photo: required fields empty, values not written as the field asks (value_problems), name off the rule.
 
-- **`plan_names(tasks)`** — function, line 3714  
+- **`dng_info(path)`** — function, line 3787  
+  Of a DNG: (lossy, date taken). Lossy: its full-size image is stored with lossy compression (34892, as
+  
+  the "lossy" option of Adobe DNG Converter), the raw data are not kept. (False, "") when it cannot be read.
+
+- **`lossy_twins(files)`** — function, line 3831  
+  The lossy DNG of the list whose photo (same date taken, same folder) is also there in a DNG without loss: they bring nothing more and their names would push the view numbers of the others.
+
+- **`plan_names(tasks)`** — function, line 3846  
   Output name and information of every photo, decided before the processing: two photos of the same result folder cannot get the same name (a suffix _2, _3... is added, with a doubt).
 
 
 #### Review window: data written for it, corrections read back
 
-- **`edits_entry(path)`** — function, line 3751  
+- **`edits_entry(path)`** — function, line 3906  
   Corrections made by hand for this photo: (mask or None, angle in degrees). The mask (full photo, 0 / 255) replaces the computed cut-out; the angle turns the object (counterclockwise).
 
-- **`cutout_from_mask(mask, cer)`** — function, line 3774  
+- **`cutout_from_mask(mask, cer)`** — function, line 3929  
   Cut-out from a mask corrected by hand (photo size): same softened edge as outline_object (Gaussian blur 0.8 px of the 0 / 255 mask). The other fields of `cer` are kept (or emptied).
 
-- **`write_review(out_dir, path, shape, cer, scale, status, doubts, angle, output)`** — function, line 3798  
+- **`write_review(out_dir, path, shape, cer, scale, status, doubts, angle, output)`** — function, line 3953  
   Mask (photo size) and scale outline of the photo, for the review window of the interface.
 
-- **`rotated_object(rgb, cer, border, angle)`** — function, line 3818  
+- **`rotated_object(rgb, cer, border, angle)`** — function, line 3973  
   The object turned by `angle` degrees (counterclockwise, as decided in the review window): pixels (bicubic) and layer mask (bilinear) resampled once. Returns rgb, mask (with `border` around the object), and the width and height of the turned object.
 
-- **`process_photo(path, opts, out_dir, plan)`** — function, line 3844  
+- **`process_photo(path, opts, out_dir, plan)`** — function, line 3999  
   plan: output name, doubts and information of the photo decided by plan_names (project).
 
-- **`_init_worker()`** — function, line 4051  
+- **`_init_worker()`** — function, line 4208  
   Each worker process limits OpenCV to 2 threads (photos are already processed in parallel).
 
-- **`list_photos(inputs)`** — function, line 4060  
+- **`list_photos(inputs)`** — function, line 4217  
   Photos of the folders / files given. Gerbil's own results (NAME_outlined.tif, _to_control.jpg…) lying among the photos (result folder = photo folder) are left out: never processed again.
 
-- **`_HelpFormatter`** — class, line 4082  
+- **`_HelpFormatter`** — class, line 4239  
   Shows the default value only when it is meaningful.
 
-  - **`_get_help_string(self, action)`** — method, line 4085  
+  - **`_get_help_string(self, action)`** — method, line 4242  
     Help of an option: its default value shown only when it means
     
     something.
 
-- **`main(argv)`** — function, line 4093  
+- **`main(argv)`** — function, line 4250  
   Command line: --dng hands the photos to the conversion of RAW photos to DNG (gerbil_dng), anything else
   
   to the processing of the photos (_main).
 
-- **`_main(argv)`** — function, line 4102  
+- **`_main(argv)`** — function, line 4259  
   Command line: reads the options, lists the photos, plans their output names (batch
   
   renaming), processes them in parallel (process_photo), writes the report and prints the summary of the problems.
 
-- **`previous_output(path, out_dir)`** — function, line 4252  
+- **`previous_output(path, out_dir)`** — function, line 4414  
   Output name the photo had at its previous run (review data), or None.
 
-- **`remove_renamed(tasks, plan, previous)`** — function, line 4262  
+- **`remove_renamed(tasks, plan, previous)`** — function, line 4424  
   Files of a photo written under a former output name (the project name changed): removed, unless another photo now uses that name.
 
-- **`read_report(report)`** — function, line 4281  
+- **`read_report(report)`** — function, line 4443  
   Rows of a report, by photo name ({} when there is none).
 
-- **`refresh_naming(tasks)`** — function, line 4291  
+- **`refresh_naming(tasks)`** — function, line 4453  
   After a change of the batch renaming, without processing the photos again: the doubts that come from the names (required field, naming rule, extension, name used twice) are worked out again for the photos already processed. Their files get or lose _to_be_verified and take the extension case of the project; the report and the review data follow. A photo whose output name or information changed is left as it is: it has to be processed again (its files hold the former ones). tasks: (photo, result folder). Returns (rows changed, photos to process again). The text drawn on the control preview is not redrawn.
 
-- **`write_report(report, rows)`** — function, line 4349  
+- **`write_report(report, rows)`** — function, line 4511  
   CSV report (Excel: ";" separator, decimal comma). Rows already present for other photos are kept: the script can be run again on a few photos. The fields of the project come after the usual columns.
 
-- **`print_summary(rows)`** — function, line 4376  
+- **`print_summary(rows)`** — function, line 4538  
   What needs checking, grouped by problem, with the photos concerned (a photo may appear under several problems).
 
-- **`print_row(row, i, n)`** — function, line 4400  
+- **`print_row(row, i, n)`** — function, line 4562  
   One line of progress for a photo: [i/n] name: status (scale, time) | doubts and notes.
 
-- **`_own_console()`** — function, line 4409  
+- **`_own_console()`** — function, line 4571  
   True when the program has a visible console to itself: .exe double-clicked, or folders dropped on it (not when the interface runs it, with its output redirected).
 
 
 ### gerbil_gui.pyw
 
-The interface (windows) - it runs the engine as a separate program. (6451 lines.)
+The interface (windows) - it runs the engine as a separate program. (6484 lines.)
 
 Gerbil - archaeological photo toolkit (formerly SherdCut): graphical interface of gerbil.py © 2026 Eloïs CHARBONNEL Licence: GNU General Public License v3 or later (SPDX: GPL-3.0-or-later), see LICENSE. This program comes with ABSOLUTELY NO WARRANTY; it is free software, and you are welcome to redistribute it under the conditions of the licence.
 
@@ -856,759 +867,765 @@ Missing Python packages (numpy, OpenCV, Pillow, rawpy) are detected and can be i
     
     common values, table of the photos with preview, buttons. A folder without a batch renaming starts from the model of the profile chosen, when it holds one (fields with their meaning, IPTC fields, keywords, name template). select: a photo to select. only: the names of the photos to show (those chosen in step 01), None for the whole folder; the values of the others stay in the project.
 
-  - **`keyword_field(self)`** — method, line 1473  
+  - **`keyword_field(self)`** — method, line 1489  
     The field holding keywords ticked in a tree (profile), or None.
 
-  - **`problems(self, name)`** — method, line 1477  
+  - **`problems(self, name)`** — method, line 1493  
     What is wrong with the values of a photo (empty required fields, values not written as asked).
 
-  - **`keywords(self, rows)`** — method, line 1485  
+  - **`keywords(self, rows)`** — method, line 1501  
     The keyword lists of the profile as a tree to tick, for the photos selected (or given).
 
-  - **`fields(self)`** — method, line 1576  
+  - **`fields(self)`** — method, line 1592  
     Fields of the project.
 
-  - **`rebuild(self)`** — method, line 1580  
+  - **`rebuild(self)`** — method, line 1596  
     Fields changed: tokens, common values and columns of the table drawn again.
 
-  - **`toggle_all(self)`** — method, line 1620  
+  - **`toggle_all(self)`** — method, line 1637  
     The whole folder, or only the photos chosen in step 01.
 
-  - **`fill(self)`** — method, line 1625  
+  - **`fill(self)`** — method, line 1642  
     Fills the table: one row per photo, its values and its output name.
 
-  - **`update_preview(self)`** — method, line 1640  
+  - **`update_preview(self)`** — method, line 1657  
     Example of output name, and warning when names are used twice.
 
-  - **`changes(self)`** — method, line 1654  
+  - **`changes(self)`** — method, line 1671  
     The template changed: output names computed again.
 
-  - **`set_common(self, key, value)`** — method, line 1663  
+  - **`set_common(self, key, value)`** — method, line 1680  
     Sets a value common to all the photos.
 
-  - **`headings(self)`** — method, line 1674  
+  - **`headings(self)`** — method, line 1691  
     Column titles; a value common to all the photos is given in the title (the cells hold the values of each photo, which replace it).
 
-  - **`set_value(self, name, key, value)`** — method, line 1685  
+  - **`set_value(self, name, key, value)`** — method, line 1702  
     Sets the value of a field for one photo (table and project).
 
-  - **`toggle_helper(self)`** — method, line 1701  
+  - **`toggle_helper(self)`** — method, line 1718  
     Opens or folds the rule helper.
 
-  - **`ascii_changed(self)`** — method, line 1710  
+  - **`fit_head(self)`** — method, line 1728  
+    The upper part (fields, common values) back to the height it asks for, after it changed.
+
+  - **`toggle_big_table(self)`** — method, line 1734  
+    The table over the whole height of the window, or the fields and common values back above it.
+
+  - **`ascii_changed(self)`** — method, line 1743  
     "Names without accents" ticked or not: the output names computed again.
 
-  - **`ext_changed(self)`** — method, line 1718  
+  - **`ext_changed(self)`** — method, line 1751  
     "Extension in lowercase" ticked or not.
 
-  - **`case_changed(self)`** — method, line 1724  
+  - **`case_changed(self)`** — method, line 1757  
     Extension case of the files written chosen.
 
-  - **`ext_feedback(self)`** — method, line 1730  
+  - **`ext_feedback(self)`** — method, line 1763  
     Number of photos whose extension has capitals.
 
-  - **`helper_changed(self)`** — method, line 1741  
+  - **`helper_changed(self)`** — method, line 1774  
     Ticked pieces -> rule written in the rule field (it can still be edited by hand).
 
-  - **`rule_feedback(self)`** — method, line 1750  
+  - **`rule_feedback(self)`** — method, line 1783  
     The rule as a PowerShell line, and the result for the name to test (or the first output name).
 
-  - **`show_thumb(self)`** — method, line 1766  
+  - **`show_thumb(self)`** — method, line 1799  
     Small view of the photo of the selected row (the first one).
 
-  - **`render_thumb(self)`** — method, line 1788  
+  - **`render_thumb(self)`** — method, line 1821  
     The preview fitted to the space it has (it follows the bar between table and preview).
 
-  - **`after_resize(self)`** — method, line 1802  
+  - **`after_resize(self)`** — method, line 1835  
     Preview redrawn a moment after the window is resized.
 
-  - **`open_photo(self)`** — method, line 1808  
+  - **`open_photo(self)`** — method, line 1841  
     Opens the selected photo in the Windows viewer.
 
-  - **`select_all(self)`** — method, line 1814  
+  - **`select_all(self)`** — method, line 1847  
     Selects all the rows (Ctrl+A).
 
-  - **`cell_clicked(self, e)`** — method, line 1818  
+  - **`cell_clicked(self, e)`** — method, line 1851  
     Click in the table: the cell becomes the active one (fill handle).
 
-  - **`place_handle(self)`** — method, line 1826  
+  - **`place_handle(self)`** — method, line 1859  
     The small square at the bottom right corner of the active cell (fill handle, as in Excel).
 
-  - **`fill_start(self, e)`** — method, line 1841  
+  - **`fill_start(self, e)`** — method, line 1874  
     The fill handle is grabbed (Ctrl: numbering).
 
-  - **`fill_move(self, e)`** — method, line 1845  
+  - **`fill_move(self, e)`** — method, line 1878  
     Dragging the fill handle: rows covered, table scrolled at its edges.
 
-  - **`fill_end(self, e)`** — method, line 1862  
+  - **`fill_end(self, e)`** — method, line 1895  
     Handle released: the value copied (or numbered) into the rows covered.
 
-  - **`fill_down(self)`** — method, line 1880  
+  - **`fill_down(self)`** — method, line 1913  
     Ctrl+D: the values of the first selected row copied to the other selected rows (the active column only when a cell is active, else all the fields).
 
-  - **`edit_cell(self, e)`** — method, line 1896  
+  - **`edit_cell(self, e)`** — method, line 1929  
     Double-click: edits the cell in place (entry or list of choices).
 
-  - **`_ask_field(self, title, with_value, with_start)`** — method, line 1925  
+  - **`_ask_field(self, title, with_value, with_start)`** — method, line 1958  
     Small dialog: a field, and a value (or a start number and a step).
 
-  - **`set_selected(self)`** — method, line 1962  
+  - **`set_selected(self)`** — method, line 1995  
     Same value for the selected photos.
 
-  - **`number_selected(self)`** — method, line 1974  
+  - **`number_selected(self)`** — method, line 2007  
     Numbers the selected photos (start, step, zeros).
 
-  - **`add_field(self)`** — method, line 1993  
+  - **`add_field(self)`** — method, line 2026  
     Adds a field.
 
-  - **`_pick_field(self, title)`** — method, line 2004  
+  - **`_pick_field(self, title)`** — method, line 2037  
     Asks which field to act on.
 
-  - **`edit_field(self)`** — method, line 2009  
+  - **`edit_field(self)`** — method, line 2042  
     Edits a field (its values follow a key change).
 
-  - **`remove_field(self)`** — method, line 2025  
+  - **`remove_field(self)`** — method, line 2058  
     Removes a field and its values.
 
-  - **`import_table(self)`** — method, line 2036  
+  - **`import_table(self)`** — method, line 2069  
     Imports values from a CSV or Excel inventory: matched with the photos by name, columns matched with the fields.
 
-  - **`save(self, run)`** — method, line 2090  
+  - **`save(self, run)`** — method, line 2123  
     Checks the rule and saves gerbil_project.json (then processes, if asked).
 
-  - **`close(self)`** — method, line 2117  
+  - **`close(self)`** — method, line 2150  
     Closes, offering to save the changes.
 
-- **`ReviewWindow`** — class, line 2132  
+- **`ReviewWindow`** — class, line 2165  
   Review and correction of the cut-outs, photo by photo (doubtful ones first): the photo with the outline of the cut-out (green) and of the scale (magenta); erase / add brushes, removal of a whole piece by a click, undo; orientation of the object (a line along its rim, or quarter turns); access to the manual scale. The corrections are saved next to the photos (EDITS_DIR), so that a later run keeps them; the corrected photos are then processed again.
 
-  - **`__init__(self, app, items)`** — method, line 2143  
+  - **`__init__(self, app, items)`** — method, line 2176  
     The review window: list of photos, view, tools, orientation, information,
     
     buttons; keyboard and mouse bindings.
 
-  - **`goto(self, i)`** — method, line 2250  
+  - **`goto(self, i)`** — method, line 2283  
     Shows photo i: its cut-out (or the corrections saved before), its angle, its
     
     information; resets the undo history.
 
-  - **`show_info(self)`** — method, line 2309  
+  - **`show_info(self)`** — method, line 2342  
     Fields of the project of the photo, with its own values (the values common to all photos are given as a hint).
 
-  - **`save_info(self)`** — method, line 2334  
+  - **`save_info(self)`** — method, line 2367  
     Saves the information typed for the photo shown in its project; True when changed.
 
-  - **`fit(self)`** — method, line 2358  
+  - **`fit(self)`** — method, line 2391  
     Whole photo in the view. Done again once the window has its real size (at the opening the canvas is still 1 x 1 pixel: the first photo would stay invisible).
 
-  - **`to_screen(self, x, y)`** — method, line 2368  
+  - **`to_screen(self, x, y)`** — method, line 2401  
     Photo pixel -> window position.
 
-  - **`to_image(self, sx, sy)`** — method, line 2372  
+  - **`to_image(self, sx, sy)`** — method, line 2405  
     Window position -> photo pixel.
 
-  - **`view_base(self)`** — method, line 2376  
+  - **`view_base(self)`** — method, line 2409  
     The photo as shown for the current view (cached: only rebuilt when the view changes).
 
-  - **`redraw(self, fast)`** — method, line 2403  
+  - **`redraw(self, fast)`** — method, line 2436  
     Photo (cached) + cut-out (background dimmed, green outline) + scale outline + line / lasso.
 
-  - **`schedule_redraw(self)`** — method, line 2442  
+  - **`schedule_redraw(self)`** — method, line 2475  
     At most one redraw every 30 ms while painting (the mask itself is updated at once).
 
-  - **`wheel(self, e)`** — method, line 2448  
+  - **`wheel(self, e)`** — method, line 2481  
     Wheel: zoom on the point under the mouse.
 
-  - **`pan_move(self, e)`** — method, line 2455  
+  - **`pan_move(self, e)`** — method, line 2488  
     Moves the view while a button is held.
 
-  - **`view_span(self, axis)`** — method, line 2462  
+  - **`view_span(self, axis)`** — method, line 2495  
     Visible part of the photo along an axis: (start, length) in photo pixels.
 
-  - **`scroll_view(self, axis, *args)`** — method, line 2467  
+  - **`scroll_view(self, axis, *args)`** — method, line 2500  
     Scroll bar commands: "moveto f" or "scroll n units|pages".
 
-  - **`nudge(self, dx, dy)`** — method, line 2484  
+  - **`nudge(self, dx, dy)`** — method, line 2517  
     Arrow keys: moves the view.
 
-  - **`update_bars(self)`** — method, line 2491  
+  - **`update_bars(self)`** — method, line 2524  
     Scroll bars set to the visible part of the photo.
 
-  - **`hover(self, e)`** — method, line 2497  
+  - **`hover(self, e)`** — method, line 2530  
     Circle of the brush under the mouse.
 
-  - **`tool_changed(self)`** — method, line 2506  
+  - **`tool_changed(self)`** — method, line 2539  
     Tool chosen: the one-click model is prepared when it is chosen.
 
-  - **`prepare_click(self)`** — method, line 2514  
+  - **`prepare_click(self)`** — method, line 2547  
     Loads the model (downloaded once, 45 MB) and encodes the photo shown, in the background.
 
-  - **`click_prepared(self, index, error)`** — method, line 2538  
+  - **`click_prepared(self, index, error)`** — method, line 2571  
     The photo is ready for one-click (or the error is shown).
 
-  - **`show_click_hint(self)`** — method, line 2553  
+  - **`show_click_hint(self)`** — method, line 2586  
     How the one-click tool is used.
 
-  - **`click_object(self, x, y, keep)`** — method, line 2558  
+  - **`click_object(self, x, y, keep)`** — method, line 2591  
     One click: the object under the click (Segment Anything, edge of the
     
     computed cut-out where it agrees) is added (or removed with Shift).
 
-  - **`_save_patch(self, x0, y0, x1, y1, before)`** — method, line 2583  
+  - **`_save_patch(self, x0, y0, x1, y1, before)`** — method, line 2616  
     Keeps the part of the mask about to change, for Undo (30 steps).
 
-  - **`typing(self)`** — method, line 2591  
+  - **`typing(self)`** — method, line 2624  
     A text field of the panel has the keyboard: Space and the arrows are for it.
 
-  - **`press(self, e)`** — method, line 2596  
+  - **`press(self, e)`** — method, line 2629  
     Mouse pressed: starts the brush, the lasso, the line, or acts at once (piece,
     
     one click); Space held: moves the view.
 
-  - **`drag(self, e)`** — method, line 2621  
+  - **`drag(self, e)`** — method, line 2654  
     Mouse moved with the button held: paints, extends the lasso or the line.
 
-  - **`_paint(self, ax, ay, bx, by)`** — method, line 2643  
+  - **`_paint(self, ax, ay, bx, by)`** — method, line 2676  
     Paints (or erases) a stroke of the brush in the mask.
 
-  - **`release(self, e)`** — method, line 2651  
+  - **`release(self, e)`** — method, line 2684  
     Button released: ends the stroke, fills the lasso, or turns the object along
     
     the line drawn.
 
-  - **`rim_angle(self, ax, ay, bx, by)`** — method, line 2681  
+  - **`rim_angle(self, ax, ay, bx, by)`** — method, line 2714  
     Rotation (degrees, counterclockwise) that makes the line horizontal with the object below it.
 
-  - **`turn(self, step)`** — method, line 2694  
+  - **`turn(self, step)`** — method, line 2727  
     Quarter turn of the object (or back to 0).
 
-  - **`undo(self)`** — method, line 2700  
+  - **`undo(self)`** — method, line 2733  
     Undoes the last change of the mask or of the angle.
 
-  - **`reset(self)`** — method, line 2715  
+  - **`reset(self)`** — method, line 2748  
     Undoes all the unsaved changes of this photo; if corrections were saved for it before, offers to remove them too (the computed cut-out comes back when the photo is processed again).
 
-  - **`remove_saved(self, photo)`** — method, line 2734  
+  - **`remove_saved(self, photo)`** — method, line 2767  
     Removes the corrections saved for a photo.
 
-  - **`update_thumb(self)`** — method, line 2751  
+  - **`update_thumb(self)`** — method, line 2784  
     The object as it will be exported (turned), small.
 
-  - **`list_text(self, it)`** — method, line 2774  
+  - **`list_text(self, it)`** — method, line 2807  
     Text of a photo in the list: status mark, name, export state.
 
-  - **`mark(self, photo, state)`** — method, line 2780  
+  - **`mark(self, photo, state)`** — method, line 2813  
     Changes the export state shown for a photo.
 
-  - **`saved_mask_file(photo)`** — method, line 2792  
+  - **`saved_mask_file(photo)`** — method, line 2825  
     Path of the corrected mask of a photo (gerbil_edits).
 
-  - **`saved_entry(photo)`** — method, line 2797  
+  - **`saved_entry(photo)`** — method, line 2830  
     Corrections saved for a photo (mask corrected?, angle).
 
-  - **`export(self, photo)`** — method, line 2805  
+  - **`export(self, photo)`** — method, line 2838  
     The photo is processed again in the background as soon as its corrections are saved: the results and the previews are up to date without going through all the photos.
 
-  - **`pump(self)`** — method, line 2812  
+  - **`pump(self)`** — method, line 2845  
     Starts the waiting exports once the main window is free (one run at a time, all those waiting).
 
-  - **`save_current(self)`** — method, line 2827  
+  - **`save_current(self)`** — method, line 2860  
     Saves the corrections of the photo shown (EDITS_DIR next to the photo); True when changed.
 
-  - **`accept(self)`** — method, line 2862  
+  - **`accept(self)`** — method, line 2895  
     Saves the corrections of the photo, exports it again, shows the next one.
 
-  - **`fix_scale(self)`** — method, line 2874  
+  - **`fix_scale(self)`** — method, line 2907  
     Opens the manual scale of the photo.
 
-  - **`close(self)`** — method, line 2882  
+  - **`close(self)`** — method, line 2915  
     Closes, offering to keep the corrections of the photo shown.
 
-- **`PlatesWindow`** — class, line 2902  
+- **`PlatesWindow`** — class, line 2935  
   Plates of a results folder (gerbil_plates): objects at a chosen scale on pages, captions, graphic scale bar in the manner of QGIS; live preview of the pages; written as SVG (Illustrator, Inkscape). The settings are remembered (house style of the scale bar). images: free plates - the photos of a folder (field photos, orthophotos) instead of outlined objects, each with a scale given by two clicks on a known length (or by its world file).
 
-  - **`__init__(self, app, folder, images)`** — method, line 2909  
+  - **`__init__(self, app, folder, images)`** — method, line 2942  
     The plates window: three tabs of settings (plate, scale bar, scales and
     
     drawings), live preview with zoom, buttons.
 
-  - **`object_scales(self)`** — method, line 3179  
+  - **`object_scales(self)`** — method, line 3212  
     Small window: each object with its size and its scale (plate scale, or one chosen for it).
 
-  - **`count_text(self)`** — method, line 3234  
+  - **`count_text(self)`** — method, line 3267  
     How many objects (or photos) have a real size, and how many are left out.
 
-  - **`reload_images(self)`** — method, line 3244  
+  - **`reload_images(self)`** — method, line 3277  
     Free plates: a scale was set or removed - the photos are read again, the preview drawn again.
 
-  - **`measure(self, name)`** — method, line 3255  
+  - **`measure(self, name)`** — method, line 3288  
     Free plates: the scale window for a photo of the folder (two clicks on a known length).
 
-  - **`results_dir(self)`** — method, line 3263  
+  - **`results_dir(self)`** — method, line 3296  
     Free plates: the results folder of the cut-out when it is not next to the photos (its report gives
     
     the scales measured in step 03), else None.
 
-  - **`photo_scales(self)`** — method, line 3269  
+  - **`photo_scales(self)`** — method, line 3302  
     Free plates: the photos of the folder with their real size, or 'no scale'; double-click (or the
     
     button) to measure the scale of one on the photo.
 
-  - **`wheel(self, e)`** — method, line 3319  
+  - **`wheel(self, e)`** — method, line 3352  
     Zoom on the point under the mouse (1 = whole page, up to 8).
 
-  - **`object_menu(self, e)`** — method, line 3334  
+  - **`object_menu(self, e)`** — method, line 3367  
     Click (left or right) on an object of the preview: a menu of scales for it (kept in the plate settings), with any other scale, and for a photo of the free plates the measure of its scale.
 
-  - **`pick_drawings(self)`** — method, line 3381  
+  - **`pick_drawings(self)`** — method, line 3414  
     Chooses the folder of the drawings.
 
-  - **`colour_button(self, parent, key, value, text)`** — method, line 3388  
+  - **`colour_button(self, parent, key, value, text)`** — method, line 3421  
     A colour swatch that opens the colour chooser.
 
-  - **`settings(self)`** — method, line 3407  
+  - **`settings(self)`** — method, line 3440  
     PlateSettings from the window (invalid numbers keep their previous value).
 
-  - **`changed(self)`** — method, line 3442  
+  - **`changed(self)`** — method, line 3475  
     A setting changed: preview drawn again a moment later.
 
-  - **`thumb(self, item, w_mm, h_mm)`** — method, line 3448  
+  - **`thumb(self, item, w_mm, h_mm)`** — method, line 3481  
     Reduced image of an object for the preview (cached).
 
-  - **`refresh(self)`** — method, line 3464  
+  - **`refresh(self)`** — method, line 3497  
     Lays out the plates with the current settings and draws the page shown.
 
-  - **`turn(self, step)`** — method, line 3511  
+  - **`turn(self, step)`** — method, line 3544  
     Previous / next plate.
 
-  - **`write(self)`** — method, line 3517  
+  - **`write(self)`** — method, line 3550  
     Writes the plates (SVG, TIFF, JPEG) in a thread.
 
-  - **`written(self, text)`** — method, line 3536  
+  - **`written(self, text)`** — method, line 3569  
     Plates written: message, settings saved.
 
-  - **`open_folder(self)`** — method, line 3543  
+  - **`open_folder(self)`** — method, line 3576  
     Opens the folder of the plates.
 
-  - **`close(self)`** — method, line 3549  
+  - **`close(self)`** — method, line 3582  
     Closes, saving the plate settings (house style).
 
-- **`profile_names()`** — function, line 3563  
+- **`profile_names()`** — function, line 3596  
   Names of the site profiles of the library.
 
-- **`profile_path(name)`** — function, line 3571  
+- **`profile_path(name)`** — function, line 3604  
   File of a profile of the library.
 
-- **`safe_name(name)`** — function, line 3576  
+- **`safe_name(name)`** — function, line 3609  
   A name usable as a Windows file name.
 
-- **`ProfileWindow`** — class, line 3581  
+- **`ProfileWindow`** — class, line 3614  
   Site profile: what is known of the photos of a site or a campaign (background, learned scales,
   
   options), chosen once in the main window instead of setting everything again. Saved in PROFILES_DIR; "Put next to the photos…" copies it as gerbil_profile.json into a folder of photos, where the engine uses it by itself (and the team can share it).
 
-  - **`__init__(self, app, name)`** — method, line 3587  
+  - **`__init__(self, app, name)`** — method, line 3620  
     The site profile window: name, background, learned scales, options.
 
-  - **`fill(self)`** — method, line 3656  
+  - **`fill(self)`** — method, line 3689  
     List of the learned scales and summary of the options kept.
 
-  - **`learn(self)`** — method, line 3665  
+  - **`learn(self)`** — method, line 3698  
     Chooses a photo showing the scale and opens the scale window in learning mode.
 
-  - **`learned(self, path, entry)`** — method, line 3674  
+  - **`learned(self, path, entry)`** — method, line 3707  
     Learns the scale from the two points given (engine.learn_scale).
 
-  - **`remove_scale(self)`** — method, line 3686  
+  - **`remove_scale(self)`** — method, line 3719  
     Removes a learned scale.
 
-  - **`take_options(self)`** — method, line 3693  
+  - **`take_options(self)`** — method, line 3726  
     Keeps the options of the main window in the profile.
 
-  - **`data(self)`** — method, line 3699  
+  - **`data(self)`** — method, line 3732  
     The profile as saved.
 
-  - **`save(self)`** — method, line 3705  
+  - **`save(self)`** — method, line 3738  
     Saves the profile in the library and chooses it.
 
-  - **`export(self)`** — method, line 3717  
+  - **`export(self)`** — method, line 3750  
     Writes the profile as gerbil_profile.json in a folder of photos.
 
-- **`IptcWindow`** — class, line 3731  
+- **`IptcWindow`** — class, line 3764  
   IPTC fields of the batch renaming: for each IPTC Core field, a text where {field} is replaced by the value of the photo and {name} by the output name (a text without braces: the same for all, e.g. the copyright). Written into the PSD / TIFF, the copy of the original and, if ticked, a .xmp file next to each original photo.
 
-  - **`__init__(self, project)`** — method, line 3737  
+  - **`__init__(self, project)`** — method, line 3770  
     The IPTC window: one text per IPTC field, sidecar option, example.
 
-  - **`mapping(self)`** — method, line 3777  
+  - **`mapping(self)`** — method, line 3810  
     The IPTC fields filled in.
 
-  - **`preview(self)`** — method, line 3781  
+  - **`preview(self)`** — method, line 3814  
     Example of the IPTC values of the selected photo.
 
-  - **`default(self)`** — method, line 3794  
+  - **`default(self)`** — method, line 3827  
     Default model.
 
-  - **`ok(self)`** — method, line 3799  
+  - **`ok(self)`** — method, line 3832  
     Keeps the IPTC settings in the project.
 
-- **`InventoryWindow`** — class, line 3807  
+- **`InventoryWindow`** — class, line 3840  
   Inventory of documentation folders as CSV (gerbil_tools.inventory), with the PowerShell line that does the same, shown for learning.
 
-  - **`__init__(self, app)`** — method, line 3811  
+  - **`__init__(self, app)`** — method, line 3844  
     The inventory window: folders, kinds of files, fields of the names,
     
     PowerShell line.
 
-  - **`add(self)`** — method, line 3882  
+  - **`add(self)`** — method, line 3915  
     Adds a folder.
 
-  - **`chosen(self)`** — method, line 3889  
+  - **`chosen(self)`** — method, line 3922  
     Folders and kinds of files chosen.
 
-  - **`out_path(self)`** — method, line 3893  
+  - **`out_path(self)`** — method, line 3926  
     Default path of the CSV.
 
-  - **`update_line(self)`** — method, line 3898  
+  - **`update_line(self)`** — method, line 3931  
     PowerShell line updated.
 
-  - **`write(self)`** — method, line 3906  
+  - **`write(self)`** — method, line 3939  
     Writes the inventory and opens it.
 
-- **`ThumbnailsWindow`** — class, line 3926  
+- **`ThumbnailsWindow`** — class, line 3959  
   Thumbnails in batch (gerbil_tools.thumbnails) for databases.
 
-  - **`__init__(self, app)`** — method, line 3929  
+  - **`__init__(self, app)`** — method, line 3962  
     The thumbnails window: folder, size, format.
 
-  - **`browse(self)`** — method, line 3967  
+  - **`browse(self)`** — method, line 4000  
     Chooses the folder.
 
-  - **`run(self)`** — method, line 3973  
+  - **`run(self)`** — method, line 4006  
     Makes the thumbnails in a thread.
 
-  - **`done(self, folder, n)`** — method, line 3992  
+  - **`done(self, folder, n)`** — method, line 4025  
     Thumbnails made: message, folder opened.
 
-- **`ContactWindow`** — class, line 3999  
+- **`ContactWindow`** — class, line 4032  
   Contact sheets (gerbil_plates.write_contact_sheets): every photo of a folder on pages, with its name.
 
-  - **`__init__(self, app)`** — method, line 4002  
+  - **`__init__(self, app)`** — method, line 4035  
     The contact sheets window: folder, page, photos per row, title, caption, group, files.
 
-  - **`fields(self)`** — method, line 4077  
+  - **`fields(self)`** — method, line 4110  
     Fields of the batch renaming of the folder, offered for the groups.
 
-  - **`browse(self)`** — method, line 4086  
+  - **`browse(self)`** — method, line 4119  
     Chooses the folder.
 
-  - **`run(self)`** — method, line 4093  
+  - **`run(self)`** — method, line 4126  
     Writes the contact sheets in a thread.
 
-  - **`done(self, folder, ok, text)`** — method, line 4125  
+  - **`done(self, folder, ok, text)`** — method, line 4158  
     Contact sheets written: message, folder opened.
 
-- **`DepositWindow`** — class, line 4133  
+- **`DepositWindow`** — class, line 4166  
   Check of a folder before its deposit in an archive (gerbil_tools.deposit): formats, names, metadata, inventory and checksums; nothing is changed in the folder.
 
-  - **`__init__(self, app)`** — method, line 4137  
+  - **`__init__(self, app)`** — method, line 4170  
     The deposit window: folder, formats accepted.
 
-  - **`browse(self)`** — method, line 4178  
+  - **`browse(self)`** — method, line 4211  
     Chooses the folder.
 
-  - **`run(self)`** — method, line 4184  
+  - **`run(self)`** — method, line 4217  
     Checks the folder in a thread (the checksums of large files take time).
 
-  - **`done(self, result, text)`** — method, line 4205  
+  - **`done(self, result, text)`** — method, line 4238  
     Folder checked: message, report opened.
 
-- **`Mire`** — class, line 4213  
+- **`Mire`** — class, line 4246  
   Progress bar drawn as an archaeological scale: two rows of squares, inked as the photos are done. Answers like a ttk.Progressbar: configure(maximum=, value=, mode=), ["mode"], start(), stop().
 
-  - **`__init__(self, parent, bg)`** — method, line 4218  
+  - **`__init__(self, parent, bg)`** — method, line 4251  
     An empty scale (the canvas takes the width it is given).
 
-  - **`configure(self, cnf, **kw)`** — method, line 4226  
+  - **`configure(self, cnf, **kw)`** — method, line 4259  
     maximum, value and mode are the bar's own; the rest goes to the canvas.
 
-  - **`__getitem__(self, key)`** — method, line 4237  
+  - **`__getitem__(self, key)`** — method, line 4270  
     (small helper: see the code)
 
-  - **`start(self, interval)`** — method, line 4240  
+  - **`start(self, interval)`** — method, line 4273  
     Moving scale while the length of the work is unknown (installation).
 
-  - **`stop(self)`** — method, line 4251  
+  - **`stop(self)`** — method, line 4284  
     Stops the moving scale.
 
-  - **`_draw(self)`** — method, line 4257  
+  - **`_draw(self)`** — method, line 4290  
     The squares: inked (ink / white) up to the value, light (white / lilac) beyond.
 
-- **`App`** — class, line 4277  
+- **`App`** — class, line 4310  
   The main window: a column of five steps (source photographs, naming and metadata, processing,
   
   review, publication) and the page of the step chosen; it starts the engine and opens the other windows (batch renaming, scale, review, plates, profiles, tools).
 
-  - **`__init__(self, root, paths, selftest)`** — method, line 4281  
+  - **`__init__(self, root, paths, selftest)`** — method, line 4314  
     The main window: settings, fonts, styles, widgets, checks of the packages.
 
-  - **`_icon(self)`** — method, line 4320  
+  - **`_icon(self)`** — method, line 4353  
     The gerbil with its camera: window icon, and picture of the column of steps.
 
-  - **`_style(self)`** — method, line 4335  
+  - **`_style(self)`** — method, line 4368  
     Colours and fonts of the widgets (ttk styles, and those of the plain tk widgets: text boxes, lists, windows), from the theme; shared by every window.
 
-  - **`_build(self)`** — method, line 4412  
+  - **`_build(self)`** — method, line 4445  
     The column of steps on the left, the page of the step on the squared paper.
 
-  - **`_rail(self)`** — method, line 4451  
+  - **`_rail(self)`** — method, line 4484  
     The column of steps: the gerbil, the name, the six steps (two with a second page), the languages,
     
     the themes and the credits.
 
-  - **`show_page(self, i)`** — method, line 4522  
+  - **`show_page(self, i)`** — method, line 4555  
     Shows the page of step i and marks the step in the column.
 
-  - **`_card(self)`** — method, line 4551  
+  - **`_card(self)`** — method, line 4584  
     A white card with a thin border, on the squared paper.
 
-  - **`_section(self, parent, text, top)`** — method, line 4555  
+  - **`_section(self, parent, text, top)`** — method, line 4588  
     A small heading in typewriter capitals.
 
-  - **`_text(self, parent, text, wrap, muted, top)`** — method, line 4561  
+  - **`_text(self, parent, text, wrap, muted, top)`** — method, line 4594  
     (small helper: see the code)
 
-  - **`_page(self, kicker, title, desc, left, right, actions, hint)`** — method, line 4567  
+  - **`_page(self, kicker, title, desc, left, right, actions, hint)`** — method, line 4600  
     A page: its heading drawn on the paper, its cards and its action buttons.
 
-  - **`_layout(self)`** — method, line 4590  
+  - **`_layout(self)`** — method, line 4623  
     Squared paper and the page shown, fitted to the size of the window.
 
-  - **`_page_sources(self)`** — method, line 4627  
+  - **`_page_sources(self)`** — method, line 4660  
     01: folders and photos to process, and the site profile.
 
-  - **`_page_naming(self)`** — method, line 4704  
+  - **`_page_naming(self)`** — method, line 4737  
     02: names of the output files and information of the photos (batch renaming).
 
-  - **`_run_card(self, kind)`** — method, line 4748  
+  - **`_run_card(self, kind)`** — method, line 4781  
     The left card of a page that runs the engine (cut-out or conversion): progress on the scale bar, table of the results, technical details. Its widgets are kept in self.runs[kind] (see _use).
 
-  - **`_detail_line(self, parent, tree, col)`** — method, line 4813  
+  - **`_detail_line(self, parent, tree, col)`** — method, line 4846  
     Under a table: the whole text of a column for the row selected (the notes can be long).
 
-  - **`_use(self, kind)`** — method, line 4824  
+  - **`_use(self, kind)`** — method, line 4857  
     The widgets of the cut-out page or of the conversion page become those the run writes into.
 
-  - **`_page_meta(self)`** — method, line 4833  
+  - **`_page_meta(self)`** — method, line 4866  
     02, continued: the metadata of the photos of step 01 read again before any run: what is missing (required fields), what is written the wrong way, what is left empty (said, not a problem).
 
-  - **`_step01_photos(self)`** — method, line 4893  
+  - **`_step01_photos(self)`** — method, line 4926  
     The photos of step 01, folders opened: [(folder, photo name)].
 
-  - **`_meta_fill(self)`** — method, line 4903  
+  - **`_meta_fill(self)`** — method, line 4936  
     The table of step 02, continued: each photo of step 01, its output name and what to note.
 
-  - **`_meta_open(self, event)`** — method, line 4943  
+  - **`_meta_open(self, event)`** — method, line 4976  
     Double-click on a photo of step 02, continued: the batch renaming of its folder, on it.
 
-  - **`_page_final(self)`** — method, line 4949  
+  - **`_page_final(self)`** — method, line 4982  
     05: the files written (cut-out results, DNG, JPG, TIFF) and the check before a deposit.
 
-  - **`_final_dirs(self)`** — method, line 4991  
+  - **`_final_dirs(self)`** — method, line 5024  
     The folders the runs wrote into, for the photos of step 01.
 
-  - **`_final_fill(self)`** — method, line 5006  
+  - **`_final_fill(self)`** — method, line 5039  
     The table of step 05: every file written.
 
-  - **`_final_kind(self, top, kind, root, name)`** — method, line 5031  
+  - **`_final_kind(self, top, kind, root, name)`** — method, line 5064  
     What a file of step 05 is, in a word ("TIFF 1:1", "aperçu", "planche"…); None to leave it out (the files of the deposit check).
 
-  - **`_final_open(self)`** — method, line 5052  
+  - **`_final_open(self)`** — method, line 5085  
     Opens the folders of step 05.
 
-  - **`_profile_panel(self)`** — method, line 5058  
+  - **`_profile_panel(self)`** — method, line 5091  
     Step 01: what the profile chosen holds (work, fields, name, keywords, settings, scales).
 
-  - **`_page_processing(self)`** — method, line 5111  
+  - **`_page_processing(self)`** — method, line 5144  
     03: settings of the cut-out, Run, progress on the scale bar, table of the results.
 
-  - **`_page_convert(self)`** — method, line 5125  
+  - **`_page_convert(self)`** — method, line 5158  
     04: the photos written in another format with their new names and metadata: RAW to DNG (Adobe DNG
     
     Converter, the XMP sidecars embedded), with a JPG and, if wanted, a 16-bit TIFF.
 
-  - **`_page_review(self)`** — method, line 5170  
+  - **`_page_review(self)`** — method, line 5203  
     04: the photos to look at, grouped by problem, and the review window.
 
-  - **`_page_publication(self)`** — method, line 5228  
+  - **`_page_publication(self)`** — method, line 5261  
     05: plates, inventory, thumbnails.
 
-  - **`_options(self, card)`** — method, line 5273  
+  - **`_options(self, card)`** — method, line 5306  
     The essential settings, where the results go, and the settings changed from the defaults; the others in the 'Advanced settings' window.
 
-  - **`_option_widgets(self, parent, keys)`** — method, line 5321  
+  - **`_option_widgets(self, parent, keys)`** — method, line 5354  
     Check boxes, lists and number fields of the given settings, in two columns of a grid.
 
-  - **`advanced(self)`** — method, line 5366  
+  - **`advanced(self)`** — method, line 5399  
     The window of the other settings (files, run, scale and layout, cleaning, second opinion).
 
-  - **`_changed(self)`** — method, line 5391  
+  - **`_changed(self)`** — method, line 5424  
     The settings that differ from the defaults, listed under the settings.
 
-  - **`reset_options(self)`** — method, line 5409  
+  - **`reset_options(self)`** — method, line 5442  
     All the settings back to their default values (the results folder and the profile kept).
 
-  - **`set_lang(self, code)`** — method, line 5419  
+  - **`set_lang(self, code)`** — method, line 5452  
     Interface in French or English: the window is built again in that language.
 
-  - **`set_theme(self, ink, dark)`** — method, line 5441  
+  - **`set_theme(self, ink, dark)`** — method, line 5474  
     Green or violet ink, light or dark: the window is built again in those colours (the other windows take them when opened again).
 
-  - **`apply_profile(self)`** — method, line 5466  
+  - **`apply_profile(self)`** — method, line 5499  
     The options kept in the chosen profile are set in the window.
 
-  - **`import_profile(self)`** — method, line 5493  
+  - **`import_profile(self)`** — method, line 5526  
     A profile file (from a team: settings, fields, keywords, name template) copied into the library and chosen.
 
-  - **`profile_data(self)`** — method, line 5519  
+  - **`profile_data(self)`** — method, line 5552  
     The profile chosen (dict), or None.
 
-  - **`profiles_changed(self, name)`** — method, line 5530  
+  - **`profiles_changed(self, name)`** — method, line 5563  
     List of profiles updated, the profile saved chosen.
 
-  - **`redo_with_ai(self)`** — method, line 5536  
+  - **`redo_with_ai(self)`** — method, line 5569  
     The photos to verify of the last cut-out (or those chosen in the list) cut out again, with BiRefNet; the setting of the window is left as it was.
 
-  - **`_ai_ticked(self)`** — method, line 5562  
+  - **`_ai_ticked(self)`** — method, line 5595  
     Second opinion ticked, or cut-out by BiRefNet chosen: offers to install onnxruntime when missing.
 
-  - **`check_packages(self)`** — method, line 5579  
+  - **`check_packages(self)`** — method, line 5612  
     Banner and Run button according to the required packages.
 
-  - **`install_required(self)`** — method, line 5598  
+  - **`install_required(self)`** — method, line 5631  
     Installs the missing packages (pip, in the background).
 
-  - **`_sync(self)`** — method, line 5603  
+  - **`_sync(self)`** — method, line 5636  
     Enables the options that depend on another one; lists the settings changed.
 
-  - **`_refresh_steps(self)`** — method, line 5626  
+  - **`_refresh_steps(self)`** — method, line 5659  
     What the column of steps says of each step.
 
-  - **`_naming_summary(self)`** — method, line 5671  
+  - **`_naming_summary(self)`** — method, line 5704  
     What the project of the first folder says: template, fields, photos with missing information.
 
-  - **`naming_saved(self, folder, parent)`** — method, line 5714  
+  - **`naming_saved(self, folder, parent)`** — method, line 5747  
     Batch renaming of a folder saved: the photos already processed follow without being processed again (alerts of the names, _to_be_verified, extension case); the tables of steps 03 and 04 are drawn again. Photos whose name or information changed have to be processed again: returned when the user agrees to it.
 
-  - **`add_paths(self, paths)`** — method, line 5756  
+  - **`add_paths(self, paths)`** — method, line 5789  
     Adds folders / photos to the list (with their number of photos).
 
-  - **`add_typed_path(self)`** — method, line 5778  
+  - **`add_typed_path(self)`** — method, line 5811  
     Adds the folder or the photo whose path was typed or pasted in step 01 (quotes of the Explorer's 'Copy as path' accepted; several paths separated by ';').
 
-  - **`add_folder(self)`** — method, line 5796  
+  - **`add_folder(self)`** — method, line 5829  
     Adds a folder of photos.
 
-  - **`add_files(self)`** — method, line 5803  
+  - **`add_files(self)`** — method, line 5836  
     Adds photos.
 
-  - **`project(self, select)`** — method, line 5812  
+  - **`project(self, select)`** — method, line 5845  
     Project of the folder selected in the list (or of the folder of the photo selected); select: a photo (path) to open it on.
 
-  - **`set_scale(self)`** — method, line 5837  
+  - **`set_scale(self)`** — method, line 5870  
     Manual scale of one photo: the photo selected in the list, otherwise one to choose.
 
-  - **`_open_scale(self, path)`** — method, line 5851  
+  - **`_open_scale(self, path)`** — method, line 5884  
     (small helper: see the code)
 
-  - **`scale_series(self, paths)`** — method, line 5862  
+  - **`scale_series(self, paths)`** — method, line 5895  
     Manual scales of several photos, one window after the other; the photos whose scale was saved can then be processed again in one run.
 
-  - **`next_scale(self, seq)`** — method, line 5867  
+  - **`next_scale(self, seq)`** — method, line 5900  
     Series of manual scales: opens the next photo.
 
-  - **`_scale_for_selection(self)`** — method, line 5886  
+  - **`_scale_for_selection(self)`** — method, line 5919  
     Manual scale of the photos selected in the list to look at (else of those whose scale is missing).
 
-  - **`_path_of(self, name)`** — method, line 5895  
+  - **`_path_of(self, name)`** — method, line 5928  
     (small helper: see the code)
 
-  - **`_row_open(self, event)`** — method, line 5898  
+  - **`_row_open(self, event)`** — method, line 5931  
     Double-click on a result: the scale window when the scale is the problem, else the review.
 
-  - **`remove(self)`** — method, line 5918  
+  - **`remove(self)`** — method, line 5951  
     Removes the selected rows of the list.
 
-  - **`clear(self)`** — method, line 5924  
+  - **`clear(self)`** — method, line 5957  
     Empties the list.
 
-  - **`pick_output(self)`** — method, line 5929  
+  - **`pick_output(self)`** — method, line 5962  
     Chooses the results folder (not a folder of photos).
 
-  - **`_collect(self, kind)`** — method, line 5946  
+  - **`_collect(self, kind)`** — method, line 5979  
     Reads the options; returns the command-line arguments (only what differs from the defaults).
 
-  - **`save_settings(self)`** — method, line 6017  
+  - **`save_settings(self)`** — method, line 6050  
     Saves the settings of the interface.
 
-  - **`run(self, inputs, quiet, kind)`** — method, line 6027  
+  - **`run(self, inputs, quiet, kind)`** — method, line 6060  
     Processes the photos of the list (or the given ones: a photo whose scale was just set, photos corrected in the review window). quiet: no question at the end (exports of the review window). kind: "cutout" (step 03) or "dng" (step 04: conversion of the RAW photos).
 
-  - **`_start(self, cmd, kind)`** — method, line 6096  
+  - **`_start(self, cmd, kind)`** — method, line 6129  
     Runs the script ("script") or pip ("pip": required packages, "pip-ai": onnxruntime).
 
-  - **`_stop_bar(self)`** — method, line 6122  
+  - **`_stop_bar(self)`** — method, line 6155  
     Stops the moving progress bar.
 
-  - **`_reader(self, proc)`** — method, line 6128  
+  - **`_reader(self, proc)`** — method, line 6161  
     Thread reading the output of the engine line by line (into a queue).
 
-  - **`_poll(self)`** — method, line 6135  
+  - **`_poll(self)`** — method, line 6168  
     Every 100 ms: handles the lines received; end of the process detected.
 
-  - **`_add_row(self, name, status, scale, todo, path, scale_problem)`** — method, line 6152  
+  - **`_add_row(self, name, status, scale, todo, path, scale_problem)`** — method, line 6185  
     One photo in the table of the results (and in the list to look at when it is not ok).
 
-  - **`_handle(self, line)`** — method, line 6160  
+  - **`_handle(self, line)`** — method, line 6193  
     One line of the engine: progress, table of the results, log, results folder.
 
-  - **`_summary(self, rows)`** — method, line 6217  
+  - **`_summary(self, rows)`** — method, line 6250  
     "12 ok, 3 à vérifier, 1 échec" (of the last run, or of the rows given).
 
-  - **`_finished(self)`** — method, line 6229  
+  - **`_finished(self)`** — method, line 6262  
     End of a run: status, offers (manual scales), self-test file.
 
-  - **`cancel(self)`** — method, line 6290  
+  - **`cancel(self)`** — method, line 6323  
     Stops the processing (the whole process tree).
 
-  - **`review(self)`** — method, line 6299  
+  - **`review(self)`** — method, line 6332  
     Review window over the result folders of the last run (or a result folder to choose).
 
-  - **`plates(self)`** — method, line 6341  
+  - **`plates(self)`** — method, line 6374  
     Plates window over a results folder (the last one processed, or one to choose).
 
-  - **`free_plates(self)`** — method, line 6357  
+  - **`free_plates(self)`** — method, line 6390  
     Free plates window over a folder of photos (field photos, orthophotos) chosen by the user.
 
-  - **`open_results(self)`** — method, line 6372  
+  - **`open_results(self)`** — method, line 6405  
     Opens the results folders.
 
-  - **`help(self)`** — method, line 6378  
+  - **`help(self)`** — method, line 6411  
     Opens the guide of the interface language (else the README).
 
-  - **`close(self)`** — method, line 6386  
+  - **`close(self)`** — method, line 6419  
     Closes (stops a run first, if wanted) and saves the settings.
 
-  - **`_toggle_log(self)`** — method, line 6401  
+  - **`_toggle_log(self)`** — method, line 6434  
     Shows or hides the technical details (the lines of the engine).
 
-  - **`_log(self, text, tag)`** — method, line 6410  
+  - **`_log(self, text, tag)`** — method, line 6443  
     Adds a text to the technical details, in a colour.
 
-  - **`_clear_log(self)`** — method, line 6417  
+  - **`_clear_log(self)`** — method, line 6450  
     Empties the technical details.
 
-- **`main()`** — function, line 6424  
+- **`main()`** — function, line 6457  
   Entry of the interface: --install / --check for Install.bat, --selftest, or the window.
 
 
@@ -2086,7 +2103,7 @@ on a light background or on dark felt (with a paper label). Nothing real: the re
 
 ### tests/test_gerbil.py
 
-The automatic tests. (467 lines.)
+The automatic tests. (514 lines.)
 
 Automatic checks of Gerbil on synthetic photos (tests/synthetic.py): scale, cut-out, labels on a dark background, learned scales, IPTC metadata, plates, inventory. Run: py -3 -m pytest tests
 
@@ -2175,3 +2192,9 @@ Automatic checks of Gerbil on synthetic photos (tests/synthetic.py): scale, cut-
 
 - **`test_inventory_and_powershell(tmp_path)`** — function, line 454  
   (small helper: see the code)
+
+- **`test_iptc_of_the_project_and_of_the_source(tmp_path)`** — function, line 469  
+  Fields named creator / copyright go to dc:creator / dc:rights without a mapping of their own; the site no longer goes to CountryCode; what the photo already holds (its XMP sidecar) fills the fields the project does not give.
+
+- **`test_view_number_from_the_source_name(tmp_path)`** — function, line 499  
+  Photos given the same output name: "NAME (2)" gets _2 (its own number), not a number in the order of the files; names without "(n)" keep the former order (the first one unchanged, then _2, _3).

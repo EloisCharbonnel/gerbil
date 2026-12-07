@@ -1249,7 +1249,12 @@ class ProjectWindow:
         # buttons at the bottom, so that they always stay visible)
         outer = tk.PanedWindow(win, orient="horizontal", sashwidth=8, bg=LINE, bd=0, sashrelief="flat")
         body = ttk.Frame(outer, style="Window.TFrame")
-        top = ttk.Frame(body, style="Card.TFrame", padding=12)
+        # fields and common values above, the table below; the bar between them can be dragged up to give the
+        # table more height, and "Enlarge the table" hides the upper part
+        self.vsplit = tk.PanedWindow(body, orient="vertical", sashwidth=8, bg=LINE, bd=0, sashrelief="flat")
+        self.vsplit.pack(fill="both", expand=True)
+        self.head = head = ttk.Frame(self.vsplit, style="Window.TFrame")
+        top = ttk.Frame(head, style="Card.TFrame", padding=12)
         top.pack(fill="x")
         top.columnconfigure(1, weight=1)
         ttk.Label(top, text=tr("FIELDS"), style="Section.TLabel").grid(row=0, column=0, sticky="w")
@@ -1374,14 +1379,25 @@ class ProjectWindow:
                    "into the output files and, if wanted, next to the original photos."))
         ttk.Button(foot, text=tr("Close"), command=self.close).pack(side="right")
         outer.pack(fill="both", expand=True)
-        self.common_frame = ttk.Labelframe(body, text=tr("  Values for all the photos  "), style="Card.TLabelframe",
+        self.common_frame = ttk.Labelframe(head, text=tr("  Values for all the photos  "), style="Card.TLabelframe",
                                            padding=8)
-        self.common_frame.pack(fill="x", padx=12, pady=(8, 0))
+        self.common_frame.pack(fill="x", padx=12, pady=(8, 8))
 
-        mid = ttk.Frame(body, style="Window.TFrame", padding=(12, 8, 12, 0))
-        mid.pack(fill="both", expand=True)
+        mid = ttk.Frame(self.vsplit, style="Window.TFrame", padding=(12, 8, 12, 0))
+        self.vsplit.add(head, stretch="never", minsize=60)
+        self.vsplit.add(mid, stretch="always", minsize=220)
         bar = ttk.Frame(mid, style="Window.TFrame")
         bar.pack(fill="x", pady=(0, 6))
+        self.big_btn = ttk.Button(bar, text=T("▴ Agrandir le tableau", "▴ Enlarge the table"),
+                                  style="Link.TButton", command=self.toggle_big_table)
+        self.big_btn.pack(side="right")
+        Tooltip(self.big_btn, T("Le tableau prend toute la hauteur de la fenêtre ; les champs et les valeurs "
+                                "communes reviennent d'un clic. La barre au-dessus du tableau se tire aussi vers "
+                                "le haut ou le bas. Raccourci : F11.",
+                                "The table takes the whole height of the window; the fields and the common "
+                                "values come back with one click. The bar above the table can also be dragged "
+                                "up or down. Shortcut: F11."))
+        win.bind("<F11>", lambda _: self.toggle_big_table())
         ttk.Button(bar, text=tr("Select all"), command=self.select_all).pack(side="left", padx=(0, 6))
         ttk.Button(bar, text=tr("Set for selected…"), command=self.set_selected).pack(side="left")
         ttk.Button(bar, text=tr("Number the selected…"), command=self.number_selected).pack(side="left", padx=6)
@@ -1616,6 +1632,7 @@ class ProjectWindow:
         self.tree.column("output", width=wid("QSR25_A5_US7549_187_ceramic_exterior"), minwidth=120, stretch=True)
         self.headings()
         self.fill()
+        self.fit_head()                     # the common values may take more or less room
 
     def toggle_all(self):
         """The whole folder, or only the photos chosen in step 01."""
@@ -1706,6 +1723,22 @@ class ProjectWindow:
         else:
             self.helper.grid()
             self.helper_btn.configure(text=T("▾ Assistant de règle", "▾ Rule helper"))
+        self.fit_head()
+
+    def fit_head(self):
+        """The upper part (fields, common values) back to the height it asks for, after it changed."""
+        self.head.update_idletasks()
+        if not self.vsplit.tk.getboolean(self.vsplit.panecget(self.head, "hide")):
+            self.vsplit.paneconfigure(self.head, height=self.head.winfo_reqheight())
+
+    def toggle_big_table(self):
+        """The table over the whole height of the window, or the fields and common values back above it."""
+        hidden = not self.vsplit.tk.getboolean(self.vsplit.panecget(self.head, "hide"))
+        self.vsplit.paneconfigure(self.head, hide=hidden)
+        self.big_btn.configure(text=T("▾ Remettre les champs", "▾ Bring back the fields") if hidden
+                               else T("▴ Agrandir le tableau", "▴ Enlarge the table"))
+        if not hidden:
+            self.fit_head()
 
     def ascii_changed(self):
         """"Names without accents" ticked or not: the output names computed again."""

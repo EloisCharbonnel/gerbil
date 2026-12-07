@@ -144,7 +144,11 @@ photos — choosing an `outlined_result` folder opens the folder of its photos; 
   *before* processing them, e.g. with PowerShell; without a template, the output files simply take the
   names of the photos. Do it before the first run: the corrections, manual scales and batch-renaming
   values are attached to the names of the photos.) Spaces and forbidden characters become `_`; the separators left by
-  an empty field are merged. Two photos giving the same name get a suffix (`_2`, `_3`…) and are flagged.
+  an empty field are merged. Two photos giving the same name get a suffix and are flagged: the number of the
+  photo name when it ends with " (n)" (`NAME (2).dng` gives `…_2`), else `_2`, `_3`… in the order of the files.
+  A **lossy DNG** whose photo is also there without loss (same date taken, as Adobe DNG Converter writes
+  them with its "lossy" option next to the lossless ones) is left out of the cut-out; a lossy DNG kept is
+  noted ("lossy DNG: the raw data were not kept").
   Without a template, the names of the photos are kept. When a name changes, the files written under the
   former name are removed.
 - **Extension of the files written**: as usual (`.tif`, `.psd`, `.jpg`; the copy of the original keeps
@@ -172,7 +176,9 @@ photos — choosing an `outlined_result` folder opens the folder of its photos; 
   value (with Ctrl: a series 187, 188, 189…), as in Excel; *Select all* (Ctrl+A) then *Set for selected…*
   (e.g. the same site for every photo), *Number the selected…*, Ctrl+D (copies the first selected row down);
   a preview shows the photo of the selected row (drag the bar between the table and the preview to enlarge
-  it; double-click it or *Open the photo* to see it whole); or *Import CSV /
+  it; double-click it or *Open the photo* to see it whole); for more rows on screen, drag up the bar
+  above the table, or *▴ Enlarge the table* (F11) gives it the whole height, *▾ Bring back the fields*
+  puts the fields and common values back; or *Import CSV /
   Excel…*: an inventory whose first row holds the column names; the
   column of the photo names is found by itself (with or without extension), the other columns fill the
   fields of the same label or key (the others are reported as ignored).
@@ -188,8 +194,15 @@ Photoshop, darktable, the Windows Explorer…). For each IPTC Core field (Title,
 Keywords, Creator, Date Created, Country Code, Country, State / Province, City, Sublocation, Job
 Identifier, Instructions, Credit Line, Source, Copyright Notice) a text where `{field}` is replaced by
 the value of the photo and `{name}` by the output name; a text without braces is the same for every
-photo (copyright, creator). Default model: Title = `{name}`, Keywords = all the fields, Country Code =
-`{site}`, Country = `{sector}`, Sublocation = `{us}`. The example of the selected photo is shown.
+photo (copyright, creator). Default model: Title = `{name}`, Keywords = all the fields, Country =
+`{sector}`, Sublocation = `{us}`; with it, a field named `creator`, `authors` or `author` goes to Creator,
+`copyright` or `rights` to Copyright Notice, `headline` and `description` to their fields (since 2.3 the site no
+longer goes to Country Code, which holds an ISO code). The example of the selected photo is shown.
+
+What the photo **already holds** (its XMP sidecar `NAME.xmp` or `NAME.CR3.xmp`, else the XMP inside the file:
+Bridge, Lightroom, the camera) fills the IPTC fields the batch renaming does not give: Creator, Copyright
+Notice, Headline, Description, Keywords, Country, State, City, Sublocation, Job Identifier, Instructions,
+Credit Line, Source.
 
 They are written into the PSD and TIFF files, into the **copy of the original** in `outlined_result`
 (JPEG: added without recompressing the image; RAW and others: a `NAME.xmp` file beside the copy) and,

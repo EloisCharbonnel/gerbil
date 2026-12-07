@@ -305,7 +305,15 @@ def main(lang):
         if kids:
             pw.tree.selection_set(kids[0])
             pw.tree.see(kids[0])
-        root.after(900, lambda: (shot(pw.win, "project"), pw.save(), pw.win.destroy(), go()))
+        root.after(900, lambda: (shot(pw.win, "project"), pw.toggle_big_table(),
+                                 root.after(700, lambda: s_project_big(pw))))
+
+    def s_project_big(pw):                  # the table over the whole height ("Enlarge the table")
+        shot(pw.win, "project_big")
+        pw.toggle_big_table()
+        pw.save()
+        pw.win.destroy()
+        go()
 
     @then
     def s_naming():

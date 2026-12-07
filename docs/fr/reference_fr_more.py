@@ -102,7 +102,7 @@ FR = {
         "import d'un inventaire CSV / Excel. Les fichiers produits prennent les noms construits avec le modèle "
         "(les photos gardent les leurs).",
     "gerbil_gui.pyw:ProjectWindow.__init__": "La fenêtre du renommage en lot : champs, modèle, règle et son assistant, "
-        "valeurs communes, tableau des photos avec aperçu, boutons.",
+        "valeurs communes, tableau des photos avec aperçu, boutons ; une barre à tirer entre le haut et le tableau.",
     "gerbil_gui.pyw:ProjectWindow.fields": "Les champs du projet.",
     "gerbil_gui.pyw:ProjectWindow.rebuild": "Les champs ont changé : jetons, valeurs communes et colonnes du tableau "
         "redessinés.",
@@ -781,5 +781,16 @@ FR = {
     'gerbil_plates.py:collect_images': 'Planches libres : les photographies d\'un dossier (terrain, orthophotos ; JPEG, TIFF, PNG ; sans les résultats de Gerbil), chacune à sa taille réelle. L\'échelle d\'une photographie est celle donnée à la main (gerbil_scales.json), sinon celle mesurée par le détourage (étape 03, son rapport), sinon celle de son fichier de géoréférencement ; values["scale_from"] dit laquelle. Les champs viennent du renommage en lot du dossier. Renvoie (objets, photographies sans échelle).',
     'gerbil_gui.pyw:PlatesWindow.results_dir': "Planches libres : le dossier de résultats du détourage quand il n'est pas à côté des photographies (son rapport donne les échelles mesurées à l'étape 03), sinon None.",
     'gerbil_gui.pyw:ProjectWindow.toggle_helper': "Ouvre ou replie l'assistant de règle.",
+    'gerbil_gui.pyw:ProjectWindow.fit_head': "La partie haute (champs, valeurs communes) remise à la hauteur qu'elle "
+        "demande, après un changement (assistant ouvert, champs modifiés).",
+    'gerbil_gui.pyw:ProjectWindow.toggle_big_table': "Le tableau sur toute la hauteur de la fenêtre (« Agrandir le "
+        "tableau », F11), ou les champs et valeurs communes remis au-dessus.",
     'gerbil_gui.pyw:App.redo_with_ai': "Détoure à nouveau, avec BiRefNet (apprentissage automatique), les photographies à vérifier du dernier détourage (ou celles choisies dans la liste) ; le réglage de la fenêtre reste celui d'avant.",
+
+    # ---- après l'audit du versement MAFKF : IPTC de la source, numéros de vue, DNG avec perte
+    'gerbil.py:source_iptc': "Les champs IPTC qu'une photographie porte déjà (Bridge, Lightroom, l'appareil) : son XMP voisin (NOM.xmp ou NOM.EXT.xmp) s'il existe, sinon le paquet XMP du fichier. {clé de IPTC_TARGETS : valeur} (listes pour les mots-clés et le créateur) ; {} s'il n'y en a pas.",
+    'gerbil.py:dng_info': 'D\'un DNG : (avec perte, date de prise). Avec perte : son image pleine taille est compressée avec perte (34892, l\'option « avec perte » d\'Adobe DNG Converter), les données brutes ne sont pas gardées. (False, "") s\'il est illisible.',
+    'gerbil.py:lossy_twins': "Les DNG avec perte de la liste dont la photographie (même date de prise, même dossier) est aussi là en DNG sans perte : ils n'apportent rien et leurs noms décaleraient les numéros de vue des autres. Une fraction de seconde absente vaut la seconde.",
+    'gerbil.py:plan_names': "Le nom de sortie et les informations de chaque photographie, décidés avant le traitement. Deux photographies du même dossier de résultats ne peuvent pas avoir le même nom : chacune reçoit un numéro de vue, celui de son nom « NOM (n) » quand il en a un, sinon _2, _3… dans l'ordre des fichiers (avec un doute). L'IPTC que la photographie porte déjà complète celui du projet.",
+    'gerbil.py:iptc_values': "Les champs IPTC d'une photographie : la correspondance du projet (sinon celle par défaut, à laquelle s'ajoutent les champs nommés creator, authors, copyright, rights, headline, description) remplie avec ses valeurs.",
 }

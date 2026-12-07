@@ -271,6 +271,8 @@ USER = [
             "**The table**: double-click to edit a cell ({{Enter}} accepts, {{Esc}} cancels); the **handle** at the "
             "corner of a cell copies down (with {{Ctrl}}: a series 187, 188, 189…); {{Ctrl+D}} copies the first "
             "row chosen; {{Ctrl+A}} chooses all.",
+            "**More rows on screen**: drag up the bar above the table, or *▴ Enlarge the table* ({{F11}}): the "
+            "table takes the whole height; *▾ Bring back the fields* puts the fields and common values back.",
             "*Set for selected…*, *Number the selected…*; in *Keywords…*, a field finds a keyword.",
             "*Import CSV / Excel…*: an inventory whose first row holds the column names; the column of photo names "
             "is found by itself.",
@@ -295,7 +297,9 @@ USER = [
           "value of the photo and `{name}` by the output name; a text without braces is the same for all (copyright, "
           "creator). They are written into the PSD, TIFF, DNG and JPG files written, into the copy of the original "
           "(without recompressing the image) and, if ticked, into a `NAME.xmp` file next to each original. A `.xmp` "
-          "written by another program is never replaced."),
+          "written by another program is never replaced. What the photo already holds (typed in Bridge or Lightroom: creator, "
+          "rights, location…) fills the fields the renaming does not give, and a field named *creator* or *copyright* "
+          "goes by itself to Creator or Copyright."),
 
     ("h2", "03 Outline and scale", "etape-03"),
     ("p", "The heart of Gerbil: the scale of each photo, the cut-out of the object, the files at 1:1. Keep the "
@@ -778,6 +782,7 @@ USER = [
                ["Batch renaming", "drag the handle of a cell", "copies down; with {{Ctrl}}: a series"],
                ["Batch renaming", "{{Ctrl+D}}", "copies the first row chosen to the others"],
                ["Batch renaming", "{{Ctrl+A}}", "chooses all rows"],
+               ["Batch renaming", "{{F11}}, or drag the bar above the table", "the table over the whole height"],
                ["Batch renaming", "{{Ctrl}} / {{Shift}} + click", "choose several rows"],
                ["Review", "mouse wheel", "zoom"],
                ["Review", "right or middle button, {{Space}} + drag, arrows", "move the view"],

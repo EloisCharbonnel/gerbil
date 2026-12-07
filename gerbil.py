@@ -3139,12 +3139,23 @@ IPTC_TARGETS = {
 # default model (the one of the Shelby collection, adapted to the default fields): {field} = value of the
 # field of the photo, {name} = output name; a text without braces is the same for every photo
 DEFAULT_IPTC = {"title": "{name}", "keywords": "{site}, {sector}, {us}, {number}, {material}, {view}",
-                "country_code": "{site}", "country": "{sector}", "sublocation": "{us}"}
+                "country": "{sector}", "sublocation": "{us}"}
+# without a mapping of its own, a field of the project with one of these names goes to its IPTC field
+DEFAULT_IPTC_FIELDS = {"creator": "creator", "creators": "creator", "author": "creator", "authors": "creator",
+                       "photographer": "creator", "copyright": "copyright", "rights": "copyright",
+                       "headline": "headline", "description": "description"}
 
 
 def iptc_values(pr, values, name):
     """IPTC fields of a photo: the mapping of the project (else DEFAULT_IPTC) filled with its values."""
-    mapping = pr.get("iptc") if isinstance(pr.get("iptc"), dict) else DEFAULT_IPTC
+    if isinstance(pr.get("iptc"), dict):
+        mapping = pr["iptc"]
+    else:                                       # default mapping, and the fields named creator, copyright...
+        mapping = dict(DEFAULT_IPTC)
+        for f in pr.get("fields") or []:
+            target = DEFAULT_IPTC_FIELDS.get(str(f.get("key", "")).lower())
+            if target and target not in mapping:
+                mapping[target] = "{" + f["key"] + "}"
     out = {}
     for key, template in mapping.items():
         if key not in IPTC_TARGETS or not str(template).strip():
@@ -3167,6 +3178,68 @@ def iptc_values(pr, values, name):
             v = v.strip(" _-,;")
             if v:
                 out[key] = v
+    return out
+
+
+# IPTC fields carried from the source photo into the files written, when the project does not give them
+SOURCE_IPTC = {"creator": "dc:creator", "copyright": "dc:rights", "headline": "photoshop:Headline",
+               "description": "dc:description", "keywords": "dc:subject", "country": "photoshop:Country",
+               "state": "photoshop:State", "city": "photoshop:City", "sublocation": "Iptc4xmpCore:Location",
+               "job": "photoshop:TransmissionReference", "instructions": "photoshop:Instructions",
+               "credit": "photoshop:Credit", "source": "photoshop:Source"}
+XMP_NS = {"dc": "http://purl.org/dc/elements/1.1/", "photoshop": "http://ns.adobe.com/photoshop/1.0/",
+          "Iptc4xmpCore": "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/",
+          "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
+XMP_READ = 32 << 20             # bytes of a photo searched for its XMP packet
+
+
+def source_iptc(path):
+    """The IPTC fields already in a photo (from Bridge, Lightroom, the camera): its XMP sidecar (NAME.xmp or
+    NAME.EXT.xmp) when there is one, else the XMP packet inside the file. {key of IPTC_TARGETS: value}
+    (lists for keywords and creator); {} when there is none or it cannot be read."""
+    import xml.etree.ElementTree as ET
+    stem = os.path.splitext(path)[0]
+    data = None
+    for side in (stem + ".xmp", stem + ".XMP", path + ".xmp", path + ".XMP"):
+        if os.path.isfile(side):
+            try:
+                with open(side, "rb") as fh:
+                    data = fh.read(4 << 20)
+                break
+            except OSError:
+                pass
+    if data is None:
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read(XMP_READ)
+        except OSError:
+            return {}
+    a = data.find(b"<x:xmpmeta")
+    b = data.find(b"</x:xmpmeta>", a)
+    if a < 0 or b < 0:
+        return {}
+    try:
+        root = ET.fromstring(data[a:b + len(b"</x:xmpmeta>")].decode("utf-8", "replace"))
+    except ET.ParseError:
+        return {}
+    out = {}
+    for key, prop in SOURCE_IPTC.items():
+        pre, local = prop.split(":")
+        tag = "{" + XMP_NS[pre] + "}" + local
+        for desc in root.iter("{" + XMP_NS["rdf"] + "}Description"):
+            if tag in desc.attrib:                          # simple values may be attributes (Bridge)
+                v = desc.attrib[tag].strip()
+            else:
+                el = desc.find(tag)
+                if el is None:
+                    continue
+                items = [li.text.strip() for li in el.iter("{" + XMP_NS["rdf"] + "}li") if li.text and li.text.strip()]
+                v = items if IPTC_TARGETS[key][1] in ("bag", "seq") else (items[0] if items else (el.text or "").strip())
+            if v:
+                if IPTC_TARGETS[key][1] in ("bag", "seq") and isinstance(v, str):   # an attribute: one text
+                    v = [x.strip() for x in re.split(r"[;,]", v) if x.strip()]
+                out[key] = v
+                break
     return out
 
 
@@ -3711,10 +3784,70 @@ def project_checks(project, name, out_name):
     return doubts
 
 
+def dng_info(path):
+    """Of a DNG: (lossy, date taken). Lossy: its full-size image is stored with lossy compression (34892, as
+    the "lossy" option of Adobe DNG Converter), the raw data are not kept. (False, "") when it cannot be
+    read."""
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read(1 << 20)
+            order = {b"II": "<", b"MM": ">"}[data[:2]]
+
+            def ifd(offset):
+                fh.seek(offset)
+                n = struct.unpack(order + "H", fh.read(2))[0]
+                tags = {}
+                for _ in range(n):
+                    tag, typ, cnt, val = struct.unpack(order + "HHI4s", fh.read(12))
+                    size = {1: 1, 2: 1, 3: 2, 4: 4, 7: 1, 13: 4}.get(typ, 4) * cnt
+                    if size > 4:
+                        here = fh.tell()
+                        fh.seek(struct.unpack(order + "I", val)[0])
+                        raw = fh.read(size)
+                        fh.seek(here)
+                    else:
+                        raw = val[:size]
+                    if typ == 3:
+                        tags[tag] = struct.unpack(order + "H" * cnt, raw)
+                    elif typ in (4, 13):
+                        tags[tag] = struct.unpack(order + "I" * cnt, raw)
+                    elif typ == 2:
+                        tags[tag] = raw.rstrip(b"\0").decode("ascii", "replace")
+                return tags
+
+            first = ifd(struct.unpack(order + "I", data[4:8])[0])
+            ifds = [first] + [ifd(o) for o in first.get(330, ())]
+            lossy = any(t.get(254, (1,))[0] == 0 and t.get(259, (0,))[0] == 34892 for t in ifds)
+            date = ""
+            if 34665 in first:
+                exif = ifd(first[34665][0])
+                sub = str(exif.get(37521, "")).strip()            # ".9" and ".90" are the same instant
+                date = str(exif.get(36867, "")) + "." + (sub.ljust(3, "0")[:3] if sub.isdigit() else "")
+            return lossy, date
+    except (OSError, KeyError, struct.error, ValueError):
+        return False, ""
+
+
+def lossy_twins(files):
+    """The lossy DNG of the list whose photo (same date taken, same folder) is also there in a DNG without loss:
+    they bring nothing more and their names would push the view numbers of the others."""
+    info = {f: dng_info(f) for f in files if f.lower().endswith(".dng")}
+    kept = {}                                  # (folder, second) -> fractions of second of the lossless ones
+    for f, (lossy, d) in info.items():
+        if not lossy and d.strip("."):
+            kept.setdefault((os.path.dirname(f), d[:19]), set()).add(d[20:])
+
+    def twin(f, d):
+        subs = kept.get((os.path.dirname(f), d[:19]))
+        return subs is not None and (d[20:] in subs or not d[20:] or "" in subs)   # a missing fraction: the second
+    return [f for f, (lossy, d) in info.items() if lossy and d.strip(".") and twin(f, d)]
+
+
 def plan_names(tasks):
     """Output name and information of every photo, decided before the processing: two photos of the same
     result folder cannot get the same name (a suffix _2, _3... is added, with a doubt)."""
-    projects, plan, used = {}, {}, {}
+    projects, plan, used, taken = {}, {}, {}, set()
+    bases = []
     for fp, out_dir in tasks:
         folder = os.path.dirname(os.path.abspath(fp))
         if folder not in projects:
@@ -3722,17 +3855,39 @@ def plan_names(tasks):
         pr = projects[folder]
         name = os.path.basename(fp)
         base = (project_name(pr, name) if pr else None) or os.path.splitext(name)[0]
-        doubts = project_checks(pr, name, base) if pr else []
+        bases.append(base)
         key = (os.path.normcase(out_dir), base.lower())
         used[key] = used.get(key, 0) + 1
-        if used[key] > 1:
-            base = f"{base}_{used[key]}"
-            doubts.append(f"output name already used by another photo (suffix _{used[key]} added)")
+    count = dict(used)
+    used = {}
+    for (fp, out_dir), base in zip(tasks, bases):
+        pr = projects[os.path.dirname(os.path.abspath(fp))]
+        name = os.path.basename(fp)
+        doubts = project_checks(pr, name, base) if pr else []
+        key = (os.path.normcase(out_dir), base.lower())
+        if count[key] > 1:                       # a name given to several photos: each gets a view number
+            used[key] = used.get(key, 0) + 1
+            view = re.search(r" \((\d+)\)$", os.path.splitext(name)[0])   # Windows / Bridge "NAME (2)"
+            if view:                             # the number of the source name: NAME (2) -> base_2
+                n = int(view.group(1))
+            elif used[key] == 1 and (os.path.normcase(out_dir), base.lower()) not in taken:
+                n = 0                            # without "(n)": the first keeps the name, as before
+            else:
+                n = used[key]
+            while n and (os.path.normcase(out_dir), f"{base}_{n}".lower()) in taken:
+                n += 1                           # that number already taken: the next free one
+            if n:
+                base = f"{base}_{n}"
+                doubts.append(f"output name already used by another photo (suffix _{n} added)")
+        taken.add((os.path.normcase(out_dir), base.lower()))
         meta, iptc = {}, {}
         if pr:
             vals = photo_values(pr, name)
             meta = {f.get("label", f["key"]): vals.get(f["key"], "") for f in pr.get("fields", [])}
             iptc = iptc_values(pr, vals, base)
+        for k, v in source_iptc(fp).items():    # what the photo already holds, when the project gives nothing
+            if k not in iptc:
+                iptc[k] = v
         plan[fp] = {"base": base, "doubts": doubts, "meta": meta, "iptc": iptc,
                     "sidecar": bool(pr and pr.get("xmp_sidecar")),
                     "ext_case": (pr or {}).get("ext_case") or ""}
@@ -3850,6 +4005,8 @@ def process_photo(path, opts, out_dir, plan=None):
     row = {k: "" for k in REPORT_FIELDS}
     row.update({"_out_dir": out_dir, "file": name, "output_name": base, "_meta": plan.get("meta") or {}})
     notes, doubts, written = [], list(plan.get("doubts") or []), set()
+    if path.lower().endswith(".dng") and dng_info(path)[0]:
+        notes.append("lossy DNG: the raw data were not kept")
     try:
         photo = load_photo(path)
         row.update({"camera": photo.info["camera"], "lens": photo.info["lens"],
@@ -4201,6 +4358,11 @@ def _main(argv=None):
         device = ai_providers(opts.ai_device, opts.ai_model)[0].replace("ExecutionProvider", "")
         print(f"{'Cut-out by machine learning' if opts.cutout != 'colour' else 'Second opinion'}: "
               f"{AI_MODELS[opts.ai_model][0]} ({'processor' if device == 'CPU' else device})")
+    twins = lossy_twins(files)
+    if twins:                                   # a lossy DNG next to the same photo without loss: left out
+        print(f"Left out: {len(twins)} lossy DNG whose photo is also there without loss ("
+              + ", ".join(os.path.basename(f) for f in twins[:5]) + (", ..." if len(twins) > 5 else "") + ")")
+        files = [f for f in files if f not in set(twins)]
     # result folder of each photo: forced (-o) or "outlined_result" next to the photo
     tasks = [(fp, os.path.abspath(opts.output) if opts.output else
               os.path.join(os.path.dirname(os.path.abspath(fp)), RESULT_DIR)) for fp in files]
