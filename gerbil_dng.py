@@ -9,7 +9,7 @@ Licence: GNU General Public License v3 or later (SPDX: GPL-3.0-or-later), see LI
 For every RAW photo given (or of the folders given, sub-folders included):
   1. shooting date read from the EXIF (ExifTool; otherwise the date of the file);
   2. conversion to DNG by Adobe DNG Converter (free, installed separately) with the settings of the protocol
-     (DNG 1.7, uncompressed, medium preview, fast load data, original RAW embedded), under the output name
+     (DNG 1.7, uncompressed, full-size preview, fast load data, original RAW embedded), under the output name
      of the batch renaming of its folder (given by the interface, GERBIL_PROJECTS, or a gerbil_project.json),
      in <folder>\\<date>\\DNG\\<sub-folders>;
   3. the XMP sidecar next to the RAW (IMG.xmp or IMG.CR3.xmp: development settings, technical data of the
@@ -44,9 +44,10 @@ import gerbil as g
 RAW_EXT = {".cr2", ".cr3", ".crw", ".arw", ".srf", ".sr2", ".nef", ".nrw", ".raf", ".orf", ".rw2", ".pef", ".srw",
            ".3fr", ".fff", ".iiq", ".rwl", ".x3f", ".erf", ".mrw", ".dcr", ".kdc", ".mos", ".mef", ".raw", ".gpr",
            ".dng"}
-# settings of the protocol: DNG 1.7 compatibility, uncompressed, medium JPEG preview, fast load data,
-# original RAW embedded
-DNG_SETTINGS = ["-dng1.7", "-u", "-p1", "-fl", "-e"]
+# settings of the protocol: DNG 1.7 compatibility, uncompressed, full-size JPEG preview (-p2: Windows and the
+# viewers show the whole photo, not 1024 px; the 1024 px preview stays in the DNG), fast load data, original RAW
+# embedded
+DNG_SETTINGS = ["-dng1.7", "-u", "-p2", "-fl", "-e"]
 # folders written by the conversion (and by ExifTool), left out of the search: <date>\DNG, <date>\JPG
 OUTPUT_DIRS = re.compile(r"^(DNG|\d{4}-\d{2}-\d{2}[\\/](DNG|JPG|TIFF)|exiftool_files|exiftool-[^\\/]*)([\\/]|$)",
                          re.I)

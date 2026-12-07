@@ -1923,7 +1923,7 @@ Usage:
 
 ### gerbil_dng.py
 
-RAW photos to DNG, with their metadata and new names (Adobe DNG Converter, ExifTool). (582 lines.)
+RAW photos to DNG, with their metadata and new names (Adobe DNG Converter, ExifTool). (583 lines.)
 
 Gerbil - conversion of RAW photos to DNG, with their metadata and new names (the "Convert RAW to DNG" protocol of the MAFKF / QSR mission, by Eloïs Charbonnel, brought into Gerbil). © 2026 Eloïs CHARBONNEL Licence: GNU General Public License v3 or later (SPDX: GPL-3.0-or-later), see LICENSE.
 
@@ -1931,7 +1931,7 @@ For every RAW photo given (or of the folders given, sub-folders included):
 
       1. shooting date read from the EXIF (ExifTool; otherwise the date of the file);
       2. conversion to DNG by Adobe DNG Converter (free, installed separately) with the settings of the protocol
-         (DNG 1.7, uncompressed, medium preview, fast load data, original RAW embedded), under the output name
+         (DNG 1.7, uncompressed, full-size preview, fast load data, original RAW embedded), under the output name
          of the batch renaming of its folder (given by the interface, GERBIL_PROJECTS, or a gerbil_project.json),
          in <folder>\<date>\DNG\<sub-folders>;
       3. the XMP sidecar next to the RAW (IMG.xmp or IMG.CR3.xmp: development settings, technical data of the
@@ -1952,72 +1952,72 @@ Usage:
 
 #### Tools: Adobe DNG Converter and ExifTool
 
-- **`find_converter(given)`** — function, line 87  
+- **`find_converter(given)`** — function, line 88  
   Adobe DNG Converter (Windows), or None.
 
-- **`find_exiftool(given, near)`** — function, line 96  
+- **`find_exiftool(given, near)`** — function, line 97  
   ExifTool: the one given, else next to Gerbil (an "exiftool" folder, as extracted from its zip), else in
   
   a 1_Commons folder of a folder given or of one above it (where the mission keeps it), else in the PATH.
 
-- **`ExifTool`** — class, line 125  
+- **`ExifTool`** — class, line 126  
   One ExifTool process for the whole run (-stay_open mode), commands sent through its input.
 
-  - **`__init__(self, exe)`** — method, line 128  
+  - **`__init__(self, exe)`** — method, line 129  
     (small helper: see the code)
 
-  - **`run(self, args)`** — method, line 141  
+  - **`run(self, args)`** — method, line 142  
     Runs one command; returns (output, errors) - the errors come in the same stream, before the {readyN} marker ExifTool writes when the command is done.
 
-  - **`json(self, args)`** — method, line 157  
+  - **`json(self, args)`** — method, line 158  
     First object of a JSON answer (-j), or {}.
 
-  - **`json_all(self, args)`** — method, line 166  
+  - **`json_all(self, args)`** — method, line 167  
     Every object of a JSON answer (-j), or [].
 
-  - **`close(self)`** — method, line 174  
+  - **`close(self)`** — method, line 175  
     (small helper: see the code)
 
-- **`problem(out, err)`** — function, line 184  
+- **`problem(out, err)`** — function, line 185  
   The first error or warning line of ExifTool, in a few words.
 
 
 #### Photos, projects and names
 
-- **`list_raws(folder)`** — function, line 196  
+- **`list_raws(folder)`** — function, line 197  
   RAW photos of a folder and its sub-folders (the folders written by the conversion left out).
 
-- **`project_of(raw, root, cache)`** — function, line 206  
+- **`project_of(raw, root, cache)`** — function, line 207  
   Batch renaming that applies to a photo: the gerbil_project.json of its folder, else of a folder above it, up to the folder given. Returns (project or None, its folder).
 
-- **`find_sidecar(raw)`** — function, line 221  
+- **`find_sidecar(raw)`** — function, line 222  
   XMP sidecar of a RAW: IMG.xmp or IMG.CR3.xmp, or None.
 
-- **`metadata_args(iptc)`** — function, line 230  
+- **`metadata_args(iptc)`** — function, line 231  
   ExifTool arguments writing the IPTC fields of the project: a field given replaces the one already in the file, the keywords (and their hierarchy) are added to those already there.
 
 
 #### Conversion
 
-- **`say(text)`** — function, line 256  
+- **`say(text)`** — function, line 257  
   One line of progress, written at once (the interface reads it as it comes).
 
-- **`convert(inputs, converter, exiftool, jpg, tiff, settings, progress)`** — function, line 261  
+- **`convert(inputs, converter, exiftool, jpg, tiff, settings, progress)`** — function, line 262  
   Converts the RAW photos given (photos, or folders with their sub-folders); prints one line per photo (as the engine does, so that the interface reads it) and writes conversion_report_<date>.csv at the root of each folder. jpg: "preview" (the ~1024 px preview of the DNG, as the protocol), "full" (developed at full size), "none"; tiff: also a 16-bit TIFF developed at full size. Returns 0, or 1 when Adobe DNG Converter is missing.
 
-- **`previous_outputs(folder, et)`** — function, line 297  
+- **`previous_outputs(folder, et)`** — function, line 298  
   The DNG files already written in <folder>\<date>\DNG: the RAW each comes from (relative path, lower case) -> (DNG path, the values written into it). DNG files made before Gerbil recorded their RAW are found by the name of their original RAW file (key "orig:<sub-folder>/<name>").
 
-- **`read_back(folder, exiftool)`** — function, line 321  
+- **`read_back(folder, exiftool)`** — function, line 322  
   The values given in Gerbil for the photos of a folder, read back from the DNG files already written: {photo name: {field: value}} (the batch renaming of a folder converted before).
 
-- **`develop_to(dng, path, bits)`** — function, line 344  
+- **`develop_to(dng, path, bits)`** — function, line 345  
   The DNG developed by LibRaw at full size, turned upright, written as JPEG (8 bits) or TIFF (16 bits).
 
-- **`convert_folder(folder, conv, et, jpg, settings, progress, only, tiff)`** — function, line 362  
+- **`convert_folder(folder, conv, et, jpg, settings, progress, only, tiff)`** — function, line 363  
   Converts one folder (see convert); only: the names (lower case) of the photos to convert, None for all.
 
-- **`main(argv)`** — function, line 565  
+- **`main(argv)`** — function, line 566  
   Command line.
 
 

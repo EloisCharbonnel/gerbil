@@ -85,7 +85,7 @@ sub-folders included):
 
 1. shooting date read from the EXIF (otherwise the date of the file);
 2. conversion by **Adobe DNG Converter** (free, to install from Adobe on each computer) with the settings of the
-   protocol: DNG 1.7, uncompressed, medium preview, fast load data, original RAW embedded; the DNG takes the
+   protocol: DNG 1.7, uncompressed, full-size preview (`-p2`), fast load data, original RAW embedded; the DNG takes the
    **output name of the batch renaming** (for instance `QSR26_A4_B20_U113_IMG_6373.dng`), in
    `<folder>\<date>\DNG\<sub-folders>`;
 3. the **XMP sidecar** next to the RAW (`IMG.xmp` or `IMG.CR3.xmp`, written by Lightroom, Bridge or the camera)

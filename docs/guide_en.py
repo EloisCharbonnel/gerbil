@@ -384,7 +384,7 @@ USER = [
     ("h2", "04 Convert: RAW to DNG", "etape-04"),
     ("p", "To archive RAW photos as DNG with their metadata (the \"Convert RAW to DNG\" protocol of the MAFKF / QSR "
           "mission, brought into Gerbil). Each RAW photo of step 01 is converted by **Adobe DNG Converter** with "
-          "the settings of the protocol (DNG 1.7, original RAW embedded, medium preview), under the **name of the "
+          "the settings of the protocol (DNG 1.7, original RAW embedded, full-size preview), under the **name of the "
           "batch renaming**."),
     ("shot", "convert", "Step 04: the conversion on the left, the extra exports on the right."),
     ("ul", ["Sorted by date taken: `<date>\\DNG`, `<date>\\JPG` and, if ticked, `<date>\\TIFF` (16-bit, full "
